@@ -15,41 +15,21 @@
 <style>
 html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:Georgia,"Times New Roman",serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 /* plain <img> is only the fallback when WebGL is unavailable */
-#cover{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(1.2px) saturate(1.05) brightness(.8);opacity:.95;display:none}
+#cover{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(1.2px) sepia(.25) saturate(.6);opacity:.92;display:none}
 body.live.nogl #cover{display:block}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:none}
 body.live canvas{display:block}
 body.nogl #gl{display:none}
 
-
-:root{--g:255,246,226;--lf:Georgia,serif}
-body.noclock #clock{display:none!important}
-body.noglow #edge{display:none!important}
-@media (prefers-reduced-motion:reduce){#edge{animation:none}}
-#set{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:system-ui,sans-serif}
-#set.open{display:flex}
-#set .sheet{width:min(92vw,640px);max-height:88vh;overflow:auto;box-sizing:border-box;padding:12px 18px 18px;border-radius:20px;background:rgba(24,24,26,.94);border:1px solid rgba(255,255,255,.14)}
-.sh-h{display:flex;justify-content:space-between;align-items:center}
-.sh-h h2{font:600 17px system-ui,sans-serif;margin:0}
-#set h3{font:600 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.5;margin:16px 0 8px}
-.chips,.seg,.step{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#set button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:7px 13px;font-size:15px}
-#set button.on{background:#fff;color:#000;border-color:#fff}
-#set #setx{background:none;border:0;font-size:20px;padding:6px}
-.tg{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:14px}
-.tg input{width:20px;height:20px;accent-color:#fff}
-#offv{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
-#set .cr{font-size:12px;opacity:.6;margin-top:16px;text-align:center}
-#set .cr a{color:#fff}
 /* glowing screen rim */
 #edge{position:fixed;inset:0;border-radius:55px;pointer-events:none;display:none;
-  box-shadow:inset 0 0 0 1.5px rgba(var(--g),.75),inset 0 0 14px 3px rgba(var(--g),.9),inset 0 0 46px 6px rgba(var(--g),.4),inset 0 0 120px 10px rgba(var(--g),.12);
+  box-shadow:inset 0 0 0 1.5px rgba(255,250,238,.75),inset 0 0 14px 3px rgba(255,246,226,.95),inset 0 0 46px 6px rgba(255,236,205,.42),inset 0 0 120px 10px rgba(255,230,195,.10);
   animation:breathe 7s ease-in-out infinite}
 body.live #edge{display:block}
 @keyframes breathe{0%,100%{opacity:.86}50%{opacity:1}}
 
 /* frosted-glass clock */
-#clock{font-family:var(--lf);position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:0;right:0;text-align:center;line-height:1;pointer-events:none;display:none}
+#clock{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:0;right:0;text-align:center;line-height:1;pointer-events:none;display:none}
 body.live #clock{display:block}
 #day{font-size:13px;font-style:italic;font-weight:700;letter-spacing:.02em;color:rgba(240,232,220,.88);text-shadow:0 0 10px rgba(255,240,220,.25)}
 #time{font-size:clamp(34px,13.5vh,54px);margin-top:3px;letter-spacing:-.01em;
@@ -58,11 +38,12 @@ body.live #clock{display:block}
   filter:drop-shadow(0 0 10px rgba(255,238,215,.22))}
 
 /* now-playing intro card */
-#card{position:fixed;left:50%;top:54%;width:min(80vw,520px);transform:translate(-50%,-50%);display:none;text-align:center;pointer-events:none;font-family:system-ui,sans-serif;opacity:0}
+#card{position:fixed;left:50%;top:54%;width:min(46vh,220px);transform:translate(-50%,-50%);display:none;text-align:center;pointer-events:none;font-family:system-ui,sans-serif;opacity:0}
 body.live #card{display:block}
 #card.show{animation:cardIn 3.8s cubic-bezier(.2,.7,.2,1) both}
-#ct{font:700 24px var(--lf);text-shadow:0 2px 18px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ca{margin-top:4px;font:15px var(--lf);text-shadow:0 2px 14px rgba(0,0,0,.85);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cardimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;box-shadow:0 14px 50px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.14)}
+#ct{margin-top:10px;font:600 14px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ca{margin-top:2px;font:12px system-ui,sans-serif;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes cardIn{
   0%{opacity:0;transform:translate(-50%,-47%) scale(.9);filter:blur(10px)}
   14%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0)}
@@ -72,123 +53,50 @@ body.live #card{display:block}
 #bottom{position:fixed;left:calc(env(safe-area-inset-left,0px) + 50px);right:calc(env(safe-area-inset-right,0px) + 50px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:none;flex-direction:column;align-items:center;gap:6px;font:12px system-ui,sans-serif}
 body.live #bottom{display:flex}
 #status{opacity:.6;text-align:center}
-#ctl{width:100%;max-width:520px;box-sizing:border-box;padding:4px 14px 6px;border-radius:18px;background:rgba(20,20,20,.4);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;pointer-events:none;transition:opacity .35s}
-#ctl.show{opacity:1;pointer-events:auto}
-#tbar{display:flex;align-items:center;gap:8px;font-size:11px;opacity:.85;font-variant-numeric:tabular-nums}
-#barw{flex:1;padding:9px 0;touch-action:none;cursor:pointer}
-#bar{height:4px;border-radius:2px;background:rgba(255,255,255,.25);position:relative}
-#fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:#fff}
-#fill::after{content:'';position:absolute;right:-5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff}
-#btns{position:relative;display:flex;justify-content:center;align-items:center;gap:22px}
-#btns button{background:none;border:0;color:#fff;padding:4px 8px;line-height:0}
-#btns svg{width:26px;height:26px;fill:currentColor}
-#bsearch{position:absolute;left:0}
-#bplay{width:44px;height:44px;border-radius:50%;background:#fff!important;color:#000!important;display:flex;align-items:center;justify-content:center}
-#bplay svg{width:24px;height:24px}
-#sp{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 50px) 10px calc(env(safe-area-inset-left,0px) + 50px);background:rgba(8,8,8,.93);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);font-family:system-ui,sans-serif}
-#sp.open{display:flex}
-#sph{display:flex;gap:10px;align-items:center}
-#sq{flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}
-#sx{background:none;border:0;color:#fff;font-size:20px;padding:8px 10px}
-#sres{flex:1;overflow:auto;margin-top:8px;-webkit-overflow-scrolling:touch}
-.sr{display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07);cursor:pointer}
-.sr img{width:42px;height:42px;border-radius:5px;object-fit:cover;background:#222;flex:none}
-.sr div{min-width:0;display:flex;flex-direction:column}
-.sr b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sr span{font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sm{opacity:.6;font-size:13px;padding:14px 4px}
 #row{display:flex;width:100%;justify-content:space-between;align-items:center;opacity:.4}
 #tl{color:#fff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
 #gear{background:none;border:0;color:#fff;font-size:20px;padding:6px 10px}
 #menu{display:none;gap:8px;opacity:.9}
-#menu.open{display:flex;flex-wrap:wrap;justify-content:center}
+#menu.open{display:flex}
 #menu button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif}
-#setup>:first-child{margin-top:auto}
-#setup>:last-child{margin-bottom:auto}
-#setup{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:16px;box-sizing:border-box;overflow:auto;text-align:center;font-family:system-ui,sans-serif}
+#setup{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box;overflow:auto;text-align:center;font-family:system-ui,sans-serif}
 body.setup #setup{display:flex}
 #setup h1{font:600 28px Georgia,serif;margin:0}
 #setup p{margin:0;font-size:13px;opacity:.8;max-width:440px}
 #uri{display:inline-block;background:rgba(255,255,255,.12);border-radius:6px;padding:4px 8px;word-break:break-all;-webkit-user-select:text;user-select:text}
-.about{max-width:420px;margin-top:8px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
-#setup .about p{font-size:12.5px;line-height:1.5;opacity:.88;margin:0 0 8px;max-width:none}
-#setup{padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
-.ab-h{font:600 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.55;margin-bottom:6px}
-.ab-links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
-.ab-btn{color:#fff;text-decoration:none;font-size:12px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28)}
-.ab-num{font-size:11px;opacity:.5;margin-top:6px;-webkit-user-select:text;user-select:text}
-.credit a,#credit a{color:#fff;text-decoration:underline;text-underline-offset:2px}
-.dev{font-size:11px;opacity:.45;max-width:440px}
-.dev summary{cursor:pointer}
-#credit{display:none;font:11px system-ui,sans-serif;opacity:.7;text-align:center}
-#menu.open~#credit{display:block}
+#cid{width:min(360px,80vw);padding:10px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font-size:16px}
 #go{padding:10px 22px;border-radius:8px;border:1px solid #888;background:#222;color:#fff;font-size:16px}
 #prob{color:#ff6b6b;font-size:13px;max-width:440px}
 #rot{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;font:18px system-ui,sans-serif;z-index:5}
-
+@media (orientation:portrait){body.live #rot{display:flex}}
 </style>
 </head>
 <body>
 <img id="cover" alt="">
 <canvas id="gl"></canvas>
 <canvas id="c"></canvas>
-<div id="card"><div id="ct"></div><div id="ca"></div></div>
+<div id="card"><img id="cardimg" alt=""><div id="ct"></div><div id="ca"></div></div>
 <div id="edge"></div>
 <div id="clock"><div id="day"></div><div id="time"></div></div>
 <div id="bottom">
-  <div id="ctl">
-    <div id="tbar"><span id="t1">0:00</span><div id="barw"><div id="bar"><div id="fill"></div></div></div><span id="t2">0:00</span></div>
-    <div id="btns">
-      <button id="bsearch" aria-label="Search songs"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      <button id="bprev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
-      <button id="bplay" aria-label="Play or pause"></button>
-      <button id="bnext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
-    </div>
-  </div>
   <div id="status"></div>
+  <div id="menu"><button id="m1">Lyrics earlier +0.25s</button><button id="m2">Lyrics later −0.25s</button><button id="m3">Disconnect Spotify</button></div>
   <div id="row"><a id="tl" target="_blank" rel="noopener"></a><button id="gear" aria-label="Settings">⚙︎</button></div>
 </div>
 <div id="setup">
-  <h1>NightStar</h1>
-  <p>Lyrics that light up like stars, synced to what you're playing on Spotify.</p>
-  <button id="go">Log in with Spotify</button>
+  <h1>Connect Spotify</h1>
+  <p>1. In the Spotify developer dashboard, create an app and set its Redirect URI to exactly this (tap to copy):</p>
+  <span id="uri"></span>
+  <p>2. In that app's User Management, add the email of your Spotify account.</p>
+  <p>3. Paste the app's Client ID:</p>
+  <input id="cid" placeholder="Client ID" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button id="go">Log in</button>
   <div id="prob"></div>
-  <div class="about">
-    <div class="ab-h">About the maker</div>
-    <p>Alright! I'm <b>bazzi</b> 👋 I've just finished school and I'm about to start uni to study engineering, with the dream of becoming a proper software engineer one day. NightStar is something I built in my spare time, and it's completely free.</p>
-    <p>If you're enjoying it, a follow on Instagram would absolutely make my day. And if you fancy chucking a few quid my way, any donation, big or small, genuinely helps me get through uni and keep building new projects. Cheers, I'm well chuffed you're here ❤️</p>
-    <div class="ab-links">
-      <a href="https://instagram.com/baeziix" target="_blank" rel="noopener" class="ab-btn">Follow @baeziix</a>
-      <a href="https://wa.me/447999954975?text=Hi%20bazzi%2C%20I%20love%20NightStar%20and%20want%20to%20support%20you%20%E2%9D%A4%EF%B8%8F" target="_blank" rel="noopener" class="ab-btn">Donate / say hi on WhatsApp</a>
-    </div>
-    <div class="ab-num">WhatsApp +44 7999 954975</div>
-  </div>
-  <details class="dev"><summary>Developer</summary>
-    <p>Redirect URI to register in the Spotify dashboard (tap to copy):</p><span id="uri"></span></details>
 </div>
-<div id="sp">
-  <div id="sph"><input id="sq" placeholder="Search songs or artists" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="sx" aria-label="Close search">✕</button></div>
-  <div id="sres"></div>
-</div>
-<div id="set" role="dialog" aria-modal="true" aria-label="Settings"><div class="sheet">
-  <div class="sh-h"><h2>Settings</h2><button id="setx" aria-label="Close">✕</button></div>
-  <h3>Lyric font</h3><div class="chips" id="fonts"></div>
-  <h3>Lyric size</h3><div class="seg" id="sz"><button data-v="0.85">Small</button><button data-v="1">Medium</button><button data-v="1.2">Large</button></div>
-  <h3>Background</h3><div class="seg" id="cm"><button data-v="whole">Whole cover</button><button data-v="fill">Fill screen</button><button data-v="ambient">Ambient colour</button></div>
-  <h3>Display</h3>
-  <label class="tg">Full-line captions (never miss a lyric)<input type="checkbox" id="tcap"></label>
-  <label class="tg">Clock<input type="checkbox" id="tclk"></label>
-  <label class="tg">Glowing screen rim<input type="checkbox" id="tglow"></label>
-  <label class="tg">React to bass (uses microphone)<input type="checkbox" id="tbass"></label>
-  <h3>Lyric timing</h3><div class="step"><button id="o2">Later −</button><span id="offv">0.00s</span><button id="o1">Earlier +</button><button id="o0">Reset</button></div>
-  <h3>Account</h3><button id="m3">Disconnect Spotify</button>
-  <div class="cr">Made by bazzi · <a href="https://instagram.com/baeziix" target="_blank" rel="noopener">@baeziix</a> · <a href="https://wa.me/447999954975" target="_blank" rel="noopener">WhatsApp</a></div>
-</div></div>
 <div id="rot">Rotate your phone sideways</div>
 <script>
 const $=id=>document.getElementById(id), LS=localStorage;
 const redirect=location.origin+location.pathname.replace(/index\.html$/,'');
-const CLIENT_ID='31078ba5f56549e4816187305ba6553e';   // Spotify app Client ID (public by design, PKCE needs no secret)
 const S={track:{id:''},words:[],seed:0};
 const clk={t:performance.now(),p:0,playing:false};   // playback clock, re-anchored on every poll
 const LEAD=.08;                                       // show words a hair early so the pop lands on the beat
@@ -196,7 +104,7 @@ let offset=parseFloat(LS.offset||'0')||0, token='', expires=0, running=false, li
 
 const status=t=>{$('status').textContent=t};
 const problem=t=>{$('prob').textContent=t};
-function show(mode){liveMode=mode==='live';document.body.classList.toggle('live',liveMode);document.body.classList.toggle('setup',mode==='setup');layout();}
+function show(mode){liveMode=mode==='live';document.body.classList.toggle('live',liveMode);document.body.classList.toggle('setup',mode==='setup');}
 const position=()=>clk.p+(clk.playing?(performance.now()-clk.t)/1000:0)+offset+LEAD;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const eOut=t=>1-Math.pow(1-t,3), eIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -206,49 +114,48 @@ const eBack=t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);};
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);const s='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';return Array.from(a,v=>s[v%62]).join('');}
 async function login(){
-  const id=CLIENT_ID; problem('');
+  const id=$('cid').value.trim(); if(!id)return;
+  LS.clientID=id; problem('');
   const v=rnd(96); LS.verifier=v;
   const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   const u=new URL('https://accounts.spotify.com/authorize');
-  u.search=new URLSearchParams({client_id:id,response_type:'code',redirect_uri:redirect,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:ch}).toString();
+  u.search=new URLSearchParams({client_id:id,response_type:'code',redirect_uri:redirect,scope:'user-read-currently-playing',code_challenge_method:'S256',code_challenge:ch}).toString();
   location.href=u.toString();
 }
 function logout(){delete LS.refresh;token='';show('setup');}
 async function tokenReq(p){
-  p.client_id=CLIENT_ID;
+  p.client_id=LS.clientID||'';
   let r;
   try{r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});}
   catch(e){problem('No connection');return false;}
   const j=await r.json().catch(()=>({}));
   if(!j.access_token){problem(j.error_description||'Spotify rejected the login');if(r.status===400)logout();return false;}
-  if(j.scope&&!/user-modify-playback-state/.test(j.scope)){logout();problem('Please log in again to enable playback controls');return false;}   // old login without control permission
   token=j.access_token;expires=Date.now()+((j.expires_in||3600)-60)*1000;
   if(j.refresh_token)LS.refresh=j.refresh_token;
   problem('');return true;
 }
 
 // ---------- Now playing ----------
-let kickFn=null;const kick=()=>{if(kickFn)kickFn();};   // poll again right now (after a control action)
 async function loop(){
   if(running)return;running=true;
   while(LS.refresh){
     let wait=2;
     if(Date.now()>expires)await tokenReq({grant_type:'refresh_token',refresh_token:LS.refresh});
     if(LS.refresh)wait=await poll();
-    await new Promise(r=>{const id=setTimeout(r,wait*1000);kickFn=()=>{clearTimeout(id);r();};});
+    await new Promise(r=>setTimeout(r,wait*1000));
   }
   running=false;
 }
 // Spotify answers with progress_ms *as of* j.timestamp (server clock). The freshest recent answer is
 // assumed ~0.12s old, which cancels any clock skew on this device and any cached/stale responses.
-const ages=[];let sus=0,susVal=0,susT=0,jumpUntil=0;
+const ages=[];
 async function poll(){
   const sent=performance.now();let r;
   try{r=await fetch('https://api.spotify.com/v1/me/player/currently-playing',{headers:{Authorization:'Bearer '+token}});}
   catch(e){status('No connection');return 4;}
   const got=performance.now(),wall=Date.now();
   if(r.status===401){expires=0;return 1;}
-  if(r.status===403){status("Spotify refused this account. Message bazzi (@baeziix) to get added, then log in again");return 30;}
+  if(r.status===403){status("Spotify refused: add your account in the app's User Management");return 30;}
   if(r.status===429)return parseFloat(r.headers.get('Retry-After'))||10;
   const j=r.status===200?await r.json().catch(()=>null):null;
   const it=j&&j.item;
@@ -265,13 +172,9 @@ async function poll(){
   }
   const newTrack=it.id!==S.track.id;
   const predicted=clk.p+(clk.playing?(got-clk.t)/1000:0), err=pe-predicted;
-  if(newTrack||!clk.playing||!playing){clk.p=pe;sus=0;}
-  else if(Math.abs(err)>.8){
-    if(performance.now()<jumpUntil||(sus&&Math.abs(pe-(susVal+(got-susT)/1000))<.6)){clk.p=pe;sus=0;}
-    else{sus=1;susVal=pe;susT=got;}   // lone outlier (stale Spotify answer): wait for a second poll before jumping
-  }      // seek / start / pause: snap
-  else{sus=0;clk.p=predicted+err*.3;}                                              // otherwise glide, no visible jumps
-  clk.t=got;clk.playing=playing;syncPlay();
+  if(newTrack||!clk.playing||!playing||Math.abs(err)>.8){clk.p=pe;}      // seek / start / pause: snap
+  else clk.p=predicted+err*.3;                                              // otherwise glide, no visible jumps
+  clk.t=got;clk.playing=playing;
   if(newTrack){
     const al=it.album||{},im=al.images||[];
     S.track={id:it.id,title:it.name||'',artist:(it.artists&&it.artists[0]&&it.artists[0].name)||(it.show&&it.show.publisher)||'',album:al.name||'',dur:(it.duration_ms||0)/1000,cover:im[0]&&im[0].url,link:it.external_urls&&it.external_urls.spotify};
@@ -282,17 +185,17 @@ async function poll(){
     showCard();
     lyrics(S.track);
   }
-  return sus?.7:2;
+  return 2;
 }
 function showCard(){
-  const c=$('card');$('ct').textContent=S.track.title;$('ca').textContent=S.track.artist;
+  const c=$('card');$('cardimg').src=S.track.cover||'';$('ct').textContent=S.track.title;$('ca').textContent=S.track.artist;
   c.classList.remove('show');void c.offsetWidth;c.classList.add('show');introT0=performance.now();
 }
 
 // ---------- Lyrics (LRCLIB) ----------
 const clean=s=>(s||'').replace(/\s*[\(\[].*?[\)\]]/g,'').replace(/\s+-\s+(remaster.*|\d{4}.*|live.*|single.*|radio.*|mono.*|stereo.*|deluxe.*)$/i,'').trim();
-async function lyrics(t,again){
-  let failed=false;const get=async(p,q)=>{try{const r=await fetch('https://lrclib.net/api/'+p+'?'+new URLSearchParams(q));if(r.ok)return await r.json();if(r.status!==404)failed=true;return null;}catch(e){failed=true;return null;}};
+async function lyrics(t){
+  const get=async(p,q)=>{try{const r=await fetch('https://lrclib.net/api/'+p+'?'+new URLSearchParams(q));return r.ok?await r.json():null;}catch(e){return null;}};
   const dur=String(Math.round(t.dur));
   const pick=o=>o&&typeof o.syncedLyrics==='string'&&o.syncedLyrics?o.syncedLyrics:null;
   let lrc=pick(await get('get',{track_name:t.title,artist_name:t.artist,album_name:t.album,duration:dur}));
@@ -303,15 +206,13 @@ async function lyrics(t,again){
       if(Array.isArray(list)){
         const d=o=>Math.abs((o.duration||0)-t.dur);
         const hits=list.filter(o=>pick(o)).sort((a,b)=>d(a)-d(b));
-        if(hits[0]&&d(hits[0])<4){lrc=hits[0].syncedLyrics;break;}
+        if(hits[0]&&d(hits[0])<10){lrc=hits[0].syncedLyrics;break;}
       }
     }
   }
-  if(!lrc&&failed&&!again){await sleep(1500);if(t.id===S.track.id)return lyrics(t,true);return;}
   if(t.id!==S.track.id)return;
   S.words=parse(lrc||'');
-  S.noLyrics=!S.words.length;
-  status(S.noLyrics?'No timed lyrics for this song':'');
+  status(S.words.length?'':'No timed lyrics for this song');
 }
 // LRCLIB only times whole lines. Words are spread across the sung part of each line by syllable count;
 // the last word starts late and is held until the next line, which is what makes line-ending words big.
@@ -333,7 +234,7 @@ function parse(text){
     const T=Math.min(gap*.8,tot*.46+.3);
     if(out.length&&(count>=12||ln[0]-raw[i-1][0]>=5.5)){gs=out.length;count=0;}
     let acc=0;
-    ws.forEach((w,k)=>{out.push({text:w,time:ln[0]+T*acc/tot,d:0,gs,ln:i});acc+=wt[k];count++;});
+    ws.forEach((w,k)=>{out.push({text:w,time:ln[0]+T*acc/tot,d:0,gs});acc+=wt[k];count++;});
     out[out.length-1].lineEnd=Math.min(nextT,ln[0]+6);
   });
   for(let i=0;i<out.length;i++){
@@ -354,7 +255,7 @@ function pt(i){
     for(let k=0;k<16;k++){
       const a=R(n*13+k*3)*6.2832,L=80+150*R(n*17+k*5);
       const nx=last.x+Math.cos(a)*L/852,ny=last.y+Math.sin(a)*L/393;
-      if(nx<.09||nx>.91||ny<BT||ny>BB)continue;            // stay inside the safe band, never hug the edge
+      if(nx<.09||nx>.91||ny<.38||ny>.75)continue;            // stay inside the safe band, never hug the edge
       let md=1e9;
       for(let j=Math.max(0,n-7);j<n;j++)md=Math.min(md,Math.hypot((P[j].x-nx)*852,(P[j].y-ny)*393));
       if(md>bd){bd=md;best={x:nx,y:ny};}
@@ -366,7 +267,6 @@ function pt(i){
 
 // ---------- WebGL cover: warm tint, liquid-glass lenses, bloom, ripples on every word ----------
 const glc=$('gl');
-let fitv=0,ambv=0;   // whole cover by default
 let gl=null,prog=null,U={},texA=null,texB=null,mixv=1,haveCover=false,coverReq=0,introT0=-1e4,pulse=0;
 const rips=[];
 const FS=`
@@ -378,33 +278,21 @@ precision mediump float;
 varying vec2 vUv;
 uniform sampler2D uA,uB;
 uniform vec2 uRes;
-uniform float uT,uMix,uIntro,uPulse,uFit,uAmb,uBass;
-uniform vec3 uAcc;                 // the cover's own dominant colour (drives haze, sheen, side glow)
+uniform float uT,uMix,uIntro,uPulse;
 uniform vec4 uRip[6];
 float asp;
-float hash(vec2 uv){return fract(sin(dot(uv,vec2(127.1,311.7)))*43758.5453);}
-vec3 tx(vec2 t,float b){
-  vec3 c=texture2D(uB,t,b).rgb;
-  if(uMix>.999)return c;
-  return mix(texture2D(uA,t,b).rgb,c,uMix);
-}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 cov(vec2 uv,float bias){
   vec2 t=uv-.5;
-  vec2 tc=t;if(asp>1.)tc.y/=asp;else tc.x*=asp;          // fill: crop to the middle band
-  vec2 tf=asp>1.?t*vec2(asp,1.):t*vec2(1.,1./asp);        // fit: whole square, fitted to the short side
-  t=mix(tc,tf,uFit)/(mix(1.04,1.,uFit)+uIntro*.22-uBass*.045)+.5;
-  float o=max(abs(t.x-.5),abs(t.y-.5))-.5;                // >0 = outside the square
-  vec2 tcl=clamp(t,0.,1.);
-  vec3 a=tx(tcl,bias);
-  if(o<=0.)return a;
-  // outside the cover: one smooth colour field from the artwork (no stretched or repeated copy), shaded under the cover edge
-  vec3 amb=mix(tx(vec2(.5),9.),tx(mix(vec2(.5),tcl,.5),8.),.65);
-  amb=mix(vec3(dot(amb,vec3(.299,.587,.114))),amb,1.3)*(.5+.3*smoothstep(0.,.3,o));
-  return mix(a*.9,amb,smoothstep(0.,.03,o));
+  if(asp>1.)t.y/=asp;else t.x*=asp;
+  t=t/(1.04+uIntro*.22)+.5;
+  vec3 b=texture2D(uB,t,bias).rgb;
+  if(uMix>.999)return b;
+  return mix(texture2D(uA,t,bias).rgb,b,uMix);
 }
 const vec3 LW=vec3(.299,.587,.114);
-#define CREAM uAcc
-vec3 tint(vec3 c){return c;}
+const vec3 CREAM=vec3(1.,.925,.84);
+vec3 tint(vec3 c){return mix(CREAM*dot(c,LW),c*vec3(1.05,1.,.92),.3);}
 void main(){
   asp=uRes.x/uRes.y;
   vec2 uv=vUv;float t=uT;
@@ -437,17 +325,16 @@ void main(){
   // blurs come from the texture's mip chain: smooth, no noise, cheap
   vec2 o1=vec2(.016/asp,.016),o2=vec2(.032/asp,.032);
   vec3 bloom=(cov(u,2.5)*2.+cov(u+o1,2.5)+cov(u-o1,2.5)+cov(u+vec2(o1.x,-o1.y),2.5)+cov(u+vec2(-o1.x,o1.y),2.5))/6.;
-  float fb=3.6+uAmb*2.4;
-  vec3 frost=(cov(u,fb)*2.+cov(u+o2,fb)+cov(u-o2,fb)+cov(u+vec2(o2.x,-o2.y),fb)+cov(u+vec2(-o2.x,o2.y),fb))/6.;
-  vec3 clean=mix(tint(sharp)*.96,tint(frost)*1.05,uAmb);
-  vec3 glow=tint(bloom)*(.42+uBass*.45)*(1.-uAmb);
-  vec3 fro=tint(frost)*1.2;
+  vec3 frost=(cov(u,3.6)*2.+cov(u+o2,3.6)+cov(u-o2,3.6)+cov(u+vec2(o2.x,-o2.y),3.6)+cov(u+vec2(-o2.x,o2.y),3.6))/6.;
+  vec3 clean=tint(sharp)*.9;
+  vec3 glow=tint(bloom)*.42;
+  vec3 fro=tint(frost)*1.2+CREAM*.10;
   vec3 col=mix(clean+glow*(1.-m),fro,m*.92);
-  
+  col=col*.94+vec3(.040,.039,.037);
   float v=1.-smoothstep(.35,1.25,length(q*vec2(.75,1.25)*1.35));
   col*=.62+.38*v;
   float sh=exp(-pow((uv.y-(.17+.03*sin(uv.x*6.+t*.55)))*10.,2.));
-  
+  col+=CREAM*.05*sh*(.5+.5*sin(uv.x*4.-t*.5));
   col*=1.-uIntro*.55;
   col+=(hash(uv*uRes+fract(t))-.5)*.008;
   gl_FragColor=vec4(col,1.);
@@ -472,44 +359,10 @@ function initGL(){
   gl.useProgram(prog);
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  ['uA','uB','uRes','uT','uMix','uIntro','uPulse','uFit','uAmb','uBass','uAcc','uRip'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+  ['uA','uB','uRes','uT','uMix','uIntro','uPulse','uRip'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   texA=mkTex();texB=mkTex();
   glc.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();});
-}
-// dominant colour of the cover: favours bright / saturated pixels, then normalised so it can be used as light
-let accA=[1,1,1],accB=[1,1,1],glowKey='';
-function dominant(c){
-  try{
-    const t=document.createElement('canvas');t.width=t.height=16;const g=t.getContext('2d');g.drawImage(c,0,0,16,16);
-    const d=g.getImageData(0,0,16,16).data;let r=0,gr=0,b=0,w=0;
-    for(let i=0;i<d.length;i+=4){
-      const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),l=mx/255;
-      const wt=.05+((mx-mn)/255)*2+l*l*1.5;r+=d[i]*wt;gr+=d[i+1]*wt;b+=d[i+2]*wt;w+=wt;
-    }
-    r/=w;gr/=w;b/=w;const s=1/Math.max(r,gr,b,12)*1;
-    return [Math.min(1,r*s),Math.min(1,gr*s),Math.min(1,b*s)];
-  }catch(e){return [1,1,1];}
-}
-function dominant2(c){   // hue-true accent: the strongest vivid hue family, brightened but never averaged into tan
-  try{
-    const N=24,t=document.createElement('canvas');t.width=t.height=N;const g=t.getContext('2d');g.drawImage(c,0,0,N,N);
-    const d=g.getImageData(0,0,N,N).data,B=Array.from({length:12},()=>[0,0,0,0]);
-    for(let i=0;i<d.length;i+=4){
-      const r=d[i],gg=d[i+1],b=d[i+2],mx=Math.max(r,gg,b),df=mx-Math.min(r,gg,b);if(mx<30||df<18)continue;
-      const s=df/mx,h=mx===r?((gg-b)/df+6)%6:mx===gg?(b-r)/df+2:(r-gg)/df+4,w=s*s*(.3+mx/255),e=B[Math.floor(h*2)%12];
-      e[0]+=w;e[1]+=r*w;e[2]+=gg*w;e[3]+=b*w;
-    }
-    let best=B[0];for(const e of B)if(e[0]>best[0])best=e;
-    if(best[0]<.6)return [.93,.94,.97];                       // greyscale artwork: neutral white, never tinted
-    let r=best[1]/best[0],gg=best[2]/best[0],b=best[3]/best[0];const f=1/Math.max(r,gg,b);r*=f;gg*=f;b*=f;
-    const s0=1-Math.min(r,gg,b),q=Math.max(.45,s0)/(s0||1);
-    return [r,gg,b].map(v=>clamp(1-(1-v)*q,0,1));
-  }catch(e){return [1,1,1];}
-}
-function setGlow(a){          // rim light takes the cover's colour, pushed toward white so it still reads as light
-  const m=v=>Math.round(255*(v*.7+.3)),key=m(a[0])+','+m(a[1])+','+m(a[2]);WH=a.map(v=>Math.round(255*(v*.18+.82))).join(',');
-  if(key!==glowKey){glowKey=key;document.documentElement.style.setProperty('--g',key);}
 }
 function setCover(url){
   if(!url){if(!gl)$('cover').removeAttribute('src');return;}
@@ -521,7 +374,6 @@ function setCover(url){
       if(haveCover){const t=texA;texA=texB;texB=t;mixv=0;}else{mixv=1;}
       // power-of-two copy so WebGL1 can build mipmaps (used for the frosted blur)
       const c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,0,0,512,512);
-      accA=haveCover?accB:null;accB=dominant2(c);if(!accA)accA=accB;
       gl.bindTexture(gl.TEXTURE_2D,texB);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -536,12 +388,8 @@ function drawGL(now,W,H,d,dt){
   if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h;gl.viewport(0,0,w,h);}
   gl.useProgram(prog);
   mixv=Math.min(1,mixv+dt/1.4);
-  fitv+=((CFG.cmode==='whole'?1:0)-fitv)*Math.min(1,dt*4);ambv+=((CFG.cmode==='ambient'?1:0)-ambv)*Math.min(1,dt*4);
-  gl.uniform1f(U.uFit,eIO(clamp(fitv,0,1)));gl.uniform1f(U.uAmb,ambv);
-  const ma=eIO(mixv),acc=[0,1,2].map(i=>lerp(accA[i],accB[i],ma));
-  gl.uniform3f(U.uAcc,acc[0],acc[1],acc[2]);setGlow(acc);
   const intro=1-eOut(clamp((now-introT0)/2400,0,1)), tm=now/1000;
-  gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uT,tm);gl.uniform1f(U.uMix,eIO(mixv));gl.uniform1f(U.uIntro,intro);const bs=bassNow(dt);gl.uniform1f(U.uPulse,Math.max(pulse,bs*.8));gl.uniform1f(U.uBass,bs);
+  gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uT,tm);gl.uniform1f(U.uMix,eIO(mixv));gl.uniform1f(U.uIntro,intro);gl.uniform1f(U.uPulse,pulse);
   const arr=new Float32Array(24);
   for(let i=rips.length-1;i>=0;i--)if((now-rips[i].t0)/1000>2.4)rips.splice(i,1);
   rips.slice(-6).forEach((r,i)=>{arr[i*4]=r.x;arr[i*4+1]=r.y;arr[i*4+2]=(now-r.t0)/1000;arr[i*4+3]=r.a;});
@@ -553,10 +401,10 @@ function drawGL(now,W,H,d,dt){
 
 // ---------- Lyrics drawing ----------
 const cv=$('c'),x=cv.getContext('2d');
-let FONT='-apple-system,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif',FWF=.56;
+const FONT='-apple-system,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif';
 function star(c,r){x.beginPath();x.moveTo(c.x-r,c.y);[[c.x,c.y-r],[c.x+r,c.y],[c.x,c.y+r],[c.x-r,c.y]].forEach(e=>x.quadraticCurveTo(c.x,c.y,e[0],e[1]));x.closePath();}
-const bigSz=(w,k,W)=>Math.min((22+22*clamp((w.d-.45)/1.4,0,1))*k*CFG.size,.45*W/(Math.max(2,w.text.length)*FWF));
-let WH='255,252,245';
+const bigSz=(w,k,W)=>Math.min((22+22*clamp((w.d-.45)/1.4,0,1))*k,.45*W/(Math.max(2,w.text.length)*.56));
+const WH='255,252,245';
 
 function drawGroup(V,a,b,A,live){
   const {W,H,k,pos,d}=V,words=S.words;
@@ -586,11 +434,11 @@ function drawGroup(V,a,b,A,live){
     const s=live?eIO(clamp((pos-words[i+1].time)/.7,0,1)):1;
     x.shadowBlur=0;
     x.fillStyle='rgba('+WH+','+clamp(.35+.55*rec,.3,.95)+')';star(p,(3.6+2.4*R(i*9.1))*k);x.fill();
-    const bs=bigSz(w,k,W),size=lerp(bs,12*k*CFG.size,s),yoff=lerp(28*k+bs*.5,16*k,s);
+    const bs=bigSz(w,k,W),size=lerp(bs,12*k,s),yoff=lerp(28*k+bs*.5,16*k,s);
     const al=lerp(1,clamp(.32+.5*rec,.3,.85),s);
     x.font=(s<.5?800:700)+' '+size+'px '+FONT;
     let tx=p.x;if(s<1){const tw=x.measureText(w.text).width;tx=clamp(tx,tw/2+10,W-tw/2-10);}
-    const ty=Math.min(p.y+yoff,H-LB-size*.5);
+    const ty=Math.min(p.y+yoff,H-46-size*.5);
     x.strokeStyle='rgba(0,0,0,'+.42*al+')';x.lineWidth=size*.16;x.lineJoin='round';x.strokeText(w.text,tx,ty);
     if(s<.9){x.shadowColor='#fff';x.shadowBlur=SB(lerp(12,0,s)*k);}
     x.fillStyle='rgba('+WH+','+al+')';x.fillText(w.text,tx,ty);
@@ -612,7 +460,7 @@ function drawGroup(V,a,b,A,live){
   // big word: pops in with overshoot and a motion-trail ghost
   const bs=bigSz(w,k,W),q2=clamp(age/.45,0,1),sc=.55+.45*eBack(q2),gh=1-eOut(q2);
   const size=bs*sc;x.font='800 '+size+'px '+FONT;
-  const wd=x.measureText(w.text).width,tx=clamp(head.x,wd/2+10,W-wd/2-10),ty=Math.min(head.y+28*k+bs*.5,H-LB-bs*.5);
+  const wd=x.measureText(w.text).width,tx=clamp(head.x,wd/2+10,W-wd/2-10),ty=Math.min(head.y+28*k+bs*.5,H-46-bs*.5);
   x.fillStyle='#fff';
   for(let j=3;j>=1&&gh>.02;j--){x.globalAlpha=A*.2*gh*(1-.18*j);x.fillText(w.text,tx-j*2*k*gh,ty-j*8*k*gh);}
   x.globalAlpha=A*clamp(age/.12,0,1);
@@ -621,28 +469,13 @@ function drawGroup(V,a,b,A,live){
   x.shadowBlur=0;x.globalAlpha=1;
 }
 
-function caption(V,cur,fade){   // the whole current line, always readable; sung words bright, coming words dim
-  const {W,H,k}=V,ws=S.words,L=ws[cur].ln;let a=cur,b=cur;
-  while(a>0&&ws[a-1].ln===L)a--;while(b+1<ws.length&&ws[b+1].ln===L)b++;
-  const sz=Math.round(clamp(15*k*CFG.size,13,24));x.font='600 '+sz+'px '+FONT;
-  const sp=x.measureText(' ').width,mx=W*.84,rows=[{c:[],w:0}];
-  for(let i=a;i<=b;i++){const w=x.measureText(ws[i].text).width;let r=rows[rows.length-1];
-    if(r.c.length&&r.w+sp+w>mx){r={c:[],w:0};rows.push(r);}
-    r.w+=(r.c.length?sp:0)+w;r.c.push({i,w});}
-  x.textAlign='left';x.lineJoin='round';x.lineWidth=sz*.2;
-  const y0=H-66-(rows.length-1)*sz*1.3;
-  rows.forEach((r,n)=>{let px=(W-r.w)/2;const y=y0+n*sz*1.3;
-    r.c.forEach(o=>{x.globalAlpha=fade*(o.i<=cur?.96:.42);x.strokeStyle='rgba(0,0,0,.55)';x.strokeText(ws[o.i].text,px,y);
-      x.fillStyle='rgb('+WH+')';x.fillText(ws[o.i].text,px,y);px+=o.w+sp;});});
-  x.globalAlpha=1;x.textAlign='center';
-}
 let lastT=performance.now();
 function draw(){
   requestAnimationFrame(draw);
   if(!liveMode)return;
   const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
-  const W=ROT?innerHeight:innerWidth,H=ROT?innerWidth:innerHeight,d=Math.min(devicePixelRatio||1,2.5);
-  pulse=Math.max(0,pulse-dt*2.5);updateBar();
+  const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,2.5);
+  pulse=Math.max(0,pulse-dt*2.5);
   const words=S.words,pos=position();
   // current word (binary search on start times)
   let lo=0,hi=words.length-1,cur=-1;
@@ -665,35 +498,8 @@ function draw(){
   const V={W,H,k,pos,d},g0=w.gs;
   if(g0>0){const fa=1-(pos-words[g0].time)/1.1;if(fa>0)drawGroup(V,words[g0-1].gs,g0-1,fa*.8*fade,false);}
   drawGroup(V,g0,cur,fade,true);
-  if(CFG.cap)caption(V,cur,fade);
 }
 
-// ---------- Bass: spotify gives web apps no audio, so we listen through the mic; without it the lyric beat drives the effect ----------
-let bass=0,mic=null,bAn=null,bBuf=null,bPk=.05;
-async function micOn(){
-  try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const ac=new (window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st);
-    bAn=ac.createAnalyser();bAn.fftSize=2048;bAn.smoothingTimeConstant=.2;src.connect(bAn);bBuf=new Uint8Array(bAn.frequencyBinCount);mic={ac,st};return true;
-  }catch(e){return false;}
-}
-function micOff(){if(mic){mic.st.getTracks().forEach(t=>t.stop());mic.ac.close();}mic=bAn=null;}
-function bassNow(dt){
-  let lv;
-  if(bAn){
-    bAn.getByteFrequencyData(bBuf);const n=Math.max(2,Math.round(150/(mic.ac.sampleRate/2048)));let sum=0;for(let i=1;i<=n;i++)sum+=bBuf[i];
-    lv=sum/n/255;bPk=Math.max(lv,bPk*Math.pow(.5,dt/4),.04);lv=clamp(lv/bPk,0,1);lv*=lv;   // relative to the recent loudest; squared so only real hits punch
-  }else lv=pulse*.6;
-  bass=Math.max(lv,bass-dt*3);return bass;
-}
-// ---------- Auto-rotate: held upright, the whole app turns itself to landscape ----------
-let ROT=false;
-function layout(){
-  ROT=liveMode&&innerHeight>innerWidth;const b=document.body.style;
-  b.cssText=ROT?'position:fixed;top:0;left:0;margin:0;width:'+innerHeight+'px;height:'+innerWidth+'px;transform-origin:0 0;transform:translateX('+innerWidth+'px) rotate(90deg)':'';
-}
-addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,150));
-document.addEventListener('pointerdown',()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}},{once:true});   // real lock where the browser allows it (installed app / Android)
 // ---------- Clock, wake lock, UI ----------
 const D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function tick(){const n=new Date();$('day').textContent=D[n.getDay()]+' '+n.getDate()+' '+M[n.getMonth()];$('time').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
@@ -702,159 +508,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('pointerdown',wake);
 
 let stT=0;
-function nudge(v){offset=v===0?0:offset+v;LS.offset=offset;$('offv').textContent=(offset>=0?'+':'')+offset.toFixed(2)+'s';status('Lyrics offset '+(offset>=0?'+':'')+offset.toFixed(2)+'s');clearTimeout(stT);stT=setTimeout(()=>{if(S.words.length)status('')},1800);}
+function nudge(v){offset+=v;LS.offset=offset;status('Lyrics offset '+(offset>=0?'+':'')+offset.toFixed(2)+'s');clearTimeout(stT);stT=setTimeout(()=>{if(S.words.length)status('')},1800);}
 $('go').onclick=login;
 $('uri').onclick=()=>{try{navigator.clipboard.writeText(redirect);status('Copied');}catch(e){}};
-// ---------- Settings: font, size, background, captions ----------
-const FONTS=[   // [name, canvas/CSS stack, average glyph width, Google Fonts family (loaded on demand)]
-  ['Modern','-apple-system,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif',.56],
-  ['Classic serif','Georgia,"Times New Roman",serif',.54],
-  ['Rounded','"Nunito",ui-rounded,"SF Pro Rounded",system-ui,sans-serif',.58,'Nunito:wght@600;800'],
-  ['Poppins','"Poppins",system-ui,sans-serif',.62,'Poppins:wght@600;700;800'],
-  ['Playfair','"Playfair Display",Georgia,serif',.58,'Playfair+Display:wght@600;700;800'],
-  ['Space Grotesk','"Space Grotesk",system-ui,sans-serif',.6,'Space+Grotesk:wght@500;700'],
-  ['Bebas Neue','"Bebas Neue","Arial Narrow",Impact,sans-serif',.42,'Bebas+Neue'],
-  ['Caveat','"Caveat","Bradley Hand",cursive',.46,'Caveat:wght@600;700'],
-  ['Mono','ui-monospace,"SF Mono",Menlo,Consolas,monospace',.62]];
-let CFG=Object.assign({font:0,size:1,cmode:'fill',cap:true,clock:true,glow:true,bass:false},JSON.parse(LS.cfg||'{}')),BT=.38,BB=.75,LB=46;
-const gfDone={};
-function gfont(f){
-  if(!f[3]||gfDone[f[3]])return;gfDone[f[3]]=1;
-  const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[3]+'&display=swap';document.head.appendChild(l);
-  try{document.fonts.load('700 20px "'+decodeURIComponent(f[3].split(':')[0]).replace(/\+/g,' ')+'"').catch(()=>{});}catch(e){}
-}
-function applyCfg(save){
-  const f=FONTS[CFG.font]||FONTS[0];gfont(f);FONT=f[1];FWF=f[2];
-  document.documentElement.style.setProperty('--lf',f[1]);
-  document.body.classList.toggle('noclock',!CFG.clock);document.body.classList.toggle('noglow',!CFG.glow);
-  const top=CFG.cap?.33:.38;if(BT!==top){BT=top;BB=CFG.cap?.64:.75;LB=CFG.cap?98:46;P.length=0;lastCur=-1;}
-  document.querySelectorAll('#fonts button').forEach(b=>b.classList.toggle('on',+b.dataset.v===CFG.font));
-  document.querySelectorAll('#sz button').forEach(b=>b.classList.toggle('on',+b.dataset.v===CFG.size));
-  document.querySelectorAll('#cm button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.cmode));
-  $('tcap').checked=CFG.cap;$('tclk').checked=CFG.clock;$('tglow').checked=CFG.glow;$('tbass').checked=CFG.bass;
-  if(save)LS.cfg=JSON.stringify(CFG);
-}
-FONTS.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f[0];b.dataset.v=i;b.style.fontFamily=f[1];b.onclick=()=>{CFG.font=i;applyCfg(1);};$('fonts').appendChild(b);});
-document.querySelectorAll('#sz button').forEach(b=>b.onclick=()=>{CFG.size=+b.dataset.v;applyCfg(1);});
-document.querySelectorAll('#cm button').forEach(b=>b.onclick=()=>{CFG.cmode=b.dataset.v;LS.fit=b.dataset.v==='whole'?'1':'0';applyCfg(1);});
-$('tcap').onchange=e=>{CFG.cap=e.target.checked;applyCfg(1);};
-$('tclk').onchange=e=>{CFG.clock=e.target.checked;applyCfg(1);};
-$('tglow').onchange=e=>{CFG.glow=e.target.checked;applyCfg(1);};
-$('tbass').onchange=async e=>{
-  if(e.target.checked){const ok=await micOn();CFG.bass=ok;e.target.checked=ok;if(!ok)flash('Mic not available, using the lyric beat instead');}
-  else{micOff();CFG.bass=false;}
-  applyCfg(1);};
-if(CFG.bass)micOn().then(ok=>{if(!ok){CFG.bass=false;applyCfg(1);}});
-const openSet=on=>{$('set').classList.toggle('open',on);if(on)FONTS.forEach(gfont);};
-$('gear').onclick=()=>openSet(true);$('setx').onclick=()=>openSet(false);
-$('set').onclick=e=>{if(e.target.id==='set')openSet(false);};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')openSet(false);});
-$('o1').onclick=()=>nudge(.25);$('o2').onclick=()=>nudge(-.25);$('o0').onclick=()=>nudge(0);
-$('m3').onclick=()=>{openSet(false);logout();};
-$('offv').textContent=(offset>=0?'+':'')+offset.toFixed(2)+'s';
-applyCfg(0);
-
-// ---------- Playback controls + song search (needs Spotify Premium) ----------
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-const rawPos=()=>clk.p+(clk.playing?(performance.now()-clk.t)/1000:0);
-let flashT=0;
-function flash(msg){status(msg);clearTimeout(flashT);flashT=setTimeout(()=>{if($('status').textContent===msg)status(S.noLyrics?'No timed lyrics for this song':'');},3500);}
-async function sp(method,path,body){
-  for(let tries=0;tries<2;tries++){
-    if(Date.now()>expires)await tokenReq({grant_type:'refresh_token',refresh_token:LS.refresh});
-    if(!LS.refresh)return {ok:false,status:401};
-    let r;
-    try{r=await fetch('https://api.spotify.com/v1'+path,{method,headers:Object.assign({Authorization:'Bearer '+token},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});}
-    catch(e){return {ok:false,status:0};}
-    if(r.status===401){expires=0;continue;}
-    return r;
-  }
-  return {ok:false,status:401};
-}
-async function control(method,path,body){
-  let r=await sp(method,path,body);
-  if(r.status===404){                                   // no active device: wake one up, then retry once
-    const dr=await sp('GET','/me/player/devices'),dj=dr.ok?await dr.json().catch(()=>null):null;
-    const dev=dj&&dj.devices&&(dj.devices.find(d=>d.is_active)||dj.devices[0]);
-    if(!dev){flash('Open Spotify on any device first, then try again');return false;}
-    await sp('PUT','/me/player',{device_ids:[dev.id],play:false});await sleep(700);
-    r=await sp(method,path,body);
-  }
-  if(r.status===403){let why='';try{const j=await r.json();why=(j.error&&j.error.reason)||'';}catch(e){}flash(why==='PREMIUM_REQUIRED'?'Playback control needs Spotify Premium':'Spotify refused that action');return false;}
-  if(r.status===429){flash('Spotify is busy, try again in a moment');return false;}
-  if(!r.ok){flash('Could not reach Spotify');return false;}
-  return true;
-}
-const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
-function syncPlay(){$('bplay').innerHTML=clk.playing?IC.pause:IC.play;}
-let dragFrac=null,lastTxt='';
-function updateBar(){
-  if(!$('ctl').classList.contains('show'))return;
-  const dur=S.track.dur||0,f=dragFrac!==null?dragFrac:(dur?clamp(rawPos()/dur,0,1):0);
-  $('fill').style.width=(f*100)+'%';
-  const txt=fmt(f*dur)+'|'+fmt(dur);
-  if(txt!==lastTxt){lastTxt=txt;$('t1').textContent=fmt(f*dur);$('t2').textContent=fmt(dur);}
-}
-let ctlT=0;
-function showCtl(on){const c=$('ctl');c.classList.toggle('show',on);clearTimeout(ctlT);if(on)ctlT=setTimeout(()=>{if(dragFrac===null)c.classList.remove('show');},6500);}
-const bump=()=>{if($('ctl').classList.contains('show'))showCtl(true);};
-document.addEventListener('pointerdown',e=>{
-  if(!liveMode||$('sp').classList.contains('open'))return;
-  if(e.target.closest('#ctl,#row,#set'))return;
-  showCtl(!$('ctl').classList.contains('show'));
-});
-$('bplay').onclick=async()=>{
-  bump();const was=clk.playing;
-  clk.p=rawPos();clk.t=performance.now();clk.playing=!was;syncPlay();      // react instantly
-  if(!await control('PUT',was?'/me/player/pause':'/me/player/play')){clk.p=rawPos();clk.t=performance.now();clk.playing=was;syncPlay();}
-  setTimeout(kick,500);
-};
-$('bnext').onclick=async()=>{bump();if(await control('POST','/me/player/next'))setTimeout(kick,500);};
-$('bprev').onclick=async()=>{bump();if(await control('POST','/me/player/previous'))setTimeout(kick,500);};
-const bw=$('barw'),fracAt=e=>{const r=$('bar').getBoundingClientRect();return ROT?clamp((e.clientY-r.top)/r.height,0,1):clamp((e.clientX-r.left)/r.width,0,1);};
-bw.addEventListener('pointerdown',e=>{dragFrac=fracAt(e);bw.setPointerCapture(e.pointerId);bump();});
-bw.addEventListener('pointermove',e=>{if(dragFrac!==null){dragFrac=fracAt(e);bump();}});
-bw.addEventListener('pointercancel',()=>{dragFrac=null;});
-bw.addEventListener('pointerup',async e=>{
-  if(dragFrac===null)return;
-  const sec=fracAt(e)*(S.track.dur||0);dragFrac=null;if(!S.track.id)return;
-  clk.p=sec;clk.t=performance.now();jumpUntil=performance.now()+4000;bump();
-  if(await control('PUT','/me/player/seek?position_ms='+Math.round(sec*1000)))setTimeout(kick,500);else kick();
-});
-// search
-let sT=0,sSeq=0;
-function openSearch(){$('sp').classList.add('open');showCtl(false);$('sq').focus();}
-function closeSearch(){$('sp').classList.remove('open');$('sq').blur();}
-function msg(t){const b=$('sres');b.textContent='';const d=document.createElement('div');d.className='sm';d.textContent=t;b.appendChild(d);}
-async function doSearch(){
-  const q=$('sq').value.trim(),seq=++sSeq;
-  if(!q){$('sres').textContent='';return;}
-  const r=await sp('GET','/search?'+new URLSearchParams({q,type:'track',limit:'10'}));
-  if(seq!==sSeq)return;
-  if(!r.ok){msg('Search failed'+(r.status?' ('+r.status+')':''));return;}
-  const j=await r.json().catch(()=>null),items=(j&&j.tracks&&j.tracks.items)||[];
-  if(!items.length){msg('No songs found');return;}
-  const box=$('sres');box.textContent='';
-  for(const t of items){
-    const row=document.createElement('div');row.className='sr';
-    const im=document.createElement('img');im.alt='';const ims=(t.album&&t.album.images)||[],u=(ims[ims.length-1]||ims[0]||{}).url;if(u)im.src=u;
-    const w=document.createElement('div'),a=document.createElement('b'),c=document.createElement('span');
-    a.textContent=t.name;c.textContent=(t.artists||[]).map(x=>x.name).join(', ');
-    w.append(a,c);row.append(im,w);row.onclick=()=>playTrack(t);box.appendChild(row);
-  }
-}
-async function playTrack(t){
-  closeSearch();flash('Playing '+t.name+'…');
-  if(await control('PUT','/me/player/play',{uris:[t.uri]})){setTimeout(kick,700);setTimeout(kick,2200);}
-}
-$('bsearch').onclick=openSearch;$('sx').onclick=closeSearch;
-$('sq').oninput=()=>{clearTimeout(sT);sT=setTimeout(doSearch,350);};
-$('sq').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(sT);doSearch();$('sq').blur();}};
-syncPlay();
+$('gear').onclick=()=>$('menu').classList.toggle('open');
+$('m1').onclick=()=>nudge(.25);
+$('m2').onclick=()=>nudge(-.25);
+$('m3').onclick=()=>{$('menu').classList.remove('open');logout();};
 
 async function boot(){
-  $('uri').textContent=redirect;
+  $('uri').textContent=redirect;$('cid').value=LS.clientID||'';
   tick();setInterval(tick,1000);initGL();requestAnimationFrame(draw);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   const q=new URLSearchParams(location.search);
@@ -863,7 +526,7 @@ async function boot(){
     if(q.get('code'))await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:redirect,code_verifier:LS.verifier||''});
     else problem('Spotify said: '+q.get('error'));
   }
-  if(LS.refresh){show('live');wake();loop();showCtl(true);}else show('setup');
+  if(LS.refresh){show('live');wake();loop();}else show('setup');
 }
 boot();
 </script>
