@@ -131,6 +131,9 @@ body.live.nofx #cover{display:block;filter:none;opacity:1;object-fit:cover}
 body.nofx.m-whole #cover,body.nofx.m-ambient #cover{object-fit:contain}
 body.live.nofx.m-ambient{background:rgb(var(--bg,0,0,0))}
 #fill,#fill::after{background:rgb(var(--ac,255,255,255))}
+#set{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#set .sheet{max-height:calc(100dvh - 24px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#set .sh-h{position:sticky;top:0;z-index:2;background:rgba(24,24,26,.97);padding:8px 0}
 </style>
 </head>
 <body>
@@ -148,6 +151,7 @@ body.live.nofx.m-ambient{background:rgb(var(--bg,0,0,0))}
       <button id="bprev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
       <button id="bplay" aria-label="Play or pause"></button>
       <button id="bnext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+      <button id="bsync" aria-label="Tap to sync lyrics" style="position:absolute;right:0;font:600 12px system-ui,sans-serif;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:999px;line-height:1">SYNC</button>
     </div>
   </div>
   <div id="status"></div>
@@ -183,7 +187,7 @@ body.live.nofx.m-ambient{background:rgb(var(--bg,0,0,0))}
   <h3>Lyric style</h3><div class="seg" id="ls"><button data-v="stars">Stars</button><button data-v="lines">Lines (Spotify style)</button></div>
   <h3>Background</h3><div class="seg" id="cm"><button data-v="whole">Whole cover</button><button data-v="fill">Fill screen</button><button data-v="ambient">Ambient colour</button></div>
   <h3>Display</h3>
-  <label class="tg">Full-line captions (never miss a lyric)<input type="checkbox" id="tcap"></label>
+  
   <label class="tg">Clock<input type="checkbox" id="tclk"></label>
   <label class="tg">Glowing screen rim<input type="checkbox" id="tglow"></label>
   <label class="tg">React to bass (uses microphone)<input type="checkbox" id="tbass"></label>
@@ -198,7 +202,7 @@ const redirect=location.origin+location.pathname.replace(/index\.html$/,'');
 const CLIENT_ID='31078ba5f56549e4816187305ba6553e';   // Spotify app Client ID (public by design, PKCE needs no secret)
 const S={track:{id:''},words:[],seed:0};
 const clk={t:performance.now(),p:0,playing:false};   // playback clock, re-anchored on every poll
-const LEAD=.08;                                       // show words a hair early so the pop lands on the beat
+const LEAD=.15;                                       // show words a hair early so the pop lands on the beat
 let offset=parseFloat(LS.offset||'0')||0, token='', expires=0, running=false, liveMode=false;
 
 const status=t=>{$('status').textContent=t};
@@ -345,7 +349,7 @@ function parse(text){
     const ws=ln[1].split(/\s+/).filter(Boolean);if(!ws.length)return;
     const nextT=i+1<raw.length?raw[i+1][0]:ln[0]+5, gap=Math.max(.5,nextT-ln[0]);
     const wt=ws.map(w=>syl(w)+(/[,.;:!?—–-]$/.test(w)?.5:0)), tot=wt.reduce((a,b)=>a+b,0);
-    const T=Math.min(gap*.8,tot*.46+.3);
+    const T=Math.min(gap*.85,tot*.34+.35);
     if(out.length&&(count>=12||ln[0]-raw[i-1][0]>=5.5)){gs=out.length;count=0;}
     let acc=0;
     ws.forEach((w,k)=>{out.push({text:w,time:ln[0]+T*acc/tot,d:0,gs,ln:i});acc+=wt[k];count++;});
@@ -753,7 +757,7 @@ function draw(){
   const V={W,H,k,pos,d},g0=w.gs;
   if(g0>0){const fa=1-(pos-words[g0].time)/1.1;if(fa>0)drawGroup(V,words[g0-1].gs,g0-1,fa*.8*fade,false);}
   drawGroup(V,g0,cur,fade,true);
-  if(CFG.cap)caption(V,cur,fade);
+  
 }
 
 // ---------- Bass: spotify gives web apps no audio, so we listen through the mic; without it the lyric beat drives the effect ----------
@@ -804,7 +808,7 @@ const FONTS=[   // [name, canvas/CSS stack, average glyph width, Google Fonts fa
   ['Bebas Neue','"Bebas Neue","Arial Narrow",Impact,sans-serif',.42,'Bebas+Neue'],
   ['Caveat','"Caveat","Bradley Hand",cursive',.46,'Caveat:wght@600;700'],
   ['Mono','ui-monospace,"SF Mono",Menlo,Consolas,monospace',.62]];
-let CFG=Object.assign({font:0,size:1,cmode:'fill',cap:true,clock:true,glow:true,bass:false,fx:true,ls:'stars'},JSON.parse(LS.cfg||'{}')),BT=.38,BB=.75,LB=46;
+let CFG=Object.assign({font:0,size:1,cmode:'fill',cap:true,clock:true,glow:true,bass:false,fx:true,ls:'stars'},JSON.parse(LS.cfg||'{}')),BT=.38,BB=.75,LB=46;CFG.cap=false;
 const gfDone={};
 function gfont(f){
   if(!f[3]||gfDone[f[3]])return;gfDone[f[3]]=1;
@@ -822,7 +826,7 @@ function applyCfg(save){
   document.body.classList.toggle('nofx',!CFG.fx);['whole','fill','ambient'].forEach(m=>document.body.classList.toggle('m-'+m,CFG.cmode===m));
   document.querySelectorAll('#fxs button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===CFG.fx));
   document.querySelectorAll('#ls button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.ls));
-  $('tcap').checked=CFG.cap;$('tclk').checked=CFG.clock;$('tglow').checked=CFG.glow;$('tbass').checked=CFG.bass;
+  $('tclk').checked=CFG.clock;$('tglow').checked=CFG.glow;$('tbass').checked=CFG.bass;
   if(save)LS.cfg=JSON.stringify(CFG);
 }
 FONTS.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f[0];b.dataset.v=i;b.style.fontFamily=f[1];b.onclick=()=>{CFG.font=i;applyCfg(1);};$('fonts').appendChild(b);});
@@ -830,7 +834,7 @@ document.querySelectorAll('#sz button').forEach(b=>b.onclick=()=>{CFG.size=+b.da
 document.querySelectorAll('#cm button').forEach(b=>b.onclick=()=>{CFG.cmode=b.dataset.v;LS.fit=b.dataset.v==='whole'?'1':'0';applyCfg(1);});
 document.querySelectorAll('#fxs button').forEach(b=>b.onclick=()=>{CFG.fx=b.dataset.v==='1';applyCfg(1);});
 document.querySelectorAll('#ls button').forEach(b=>b.onclick=()=>{CFG.ls=b.dataset.v;S.lw=null;applyCfg(1);});
-$('tcap').onchange=e=>{CFG.cap=e.target.checked;applyCfg(1);};
+
 $('tclk').onchange=e=>{CFG.clock=e.target.checked;applyCfg(1);};
 $('tglow').onchange=e=>{CFG.glow=e.target.checked;applyCfg(1);};
 $('tbass').onchange=async e=>{
@@ -941,11 +945,18 @@ async function playTrack(t){
   closeSearch();flash('Playing '+t.name+'…');
   if(await control('PUT','/me/player/play',{uris:[t.uri]})){setTimeout(kick,700);setTimeout(kick,2200);}
 }
+$('bsync').onclick=()=>{   // tap the instant you HEAR a line start: the app measures its own delay and fixes it
+  bump();const ws=S.words,pr=position();let best=null;
+  for(let i=0;i<ws.length;i++)if(!i||ws[i-1].ln!==ws[i].ln){const e=ws[i].time+.18-pr;if(best===null||Math.abs(e)<Math.abs(best))best=e;}
+  if(best===null||Math.abs(best)>1.5){flash('Tap SYNC right when a line starts being sung');return;}
+  nudge(best*.8);
+};
 $('bsearch').onclick=openSearch;$('sx').onclick=closeSearch;
 $('sq').oninput=()=>{clearTimeout(sT);sT=setTimeout(doSearch,350);};
 $('sq').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(sT);doSearch();$('sq').blur();}};
 syncPlay();
 
+if('serviceWorker' in navigator&&LS.bv!=='3'&&!/[?&]code=/.test(location.search)){LS.bv='3';navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{});}
 async function boot(){
   $('uri').textContent=redirect;
   tick();setInterval(tick,1000);initGL();requestAnimationFrame(draw);
