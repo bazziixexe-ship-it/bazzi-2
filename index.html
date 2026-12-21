@@ -12,6 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;600;800;900&display=swap">
 <style>
 html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:Georgia,"Times New Roman",serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 /* plain <img> is only the fallback when WebGL is unavailable */
@@ -126,7 +128,7 @@ body.setup #setup{display:flex}
 #prob{color:#ff6b6b;font-size:13px;max-width:440px}
 #rot{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;font:18px system-ui,sans-serif;z-index:5}
 
-body.nofx #gl,body.nofx #edge{display:none!important}
+body.nofx #gl{display:none!important}
 body.live.nofx #cover{display:block;filter:none;opacity:1;object-fit:cover}
 body.nofx.m-whole #cover,body.nofx.m-ambient #cover{object-fit:contain}
 body.live.nofx.m-ambient{background:rgb(var(--bg,0,0,0))}
@@ -156,13 +158,182 @@ body.ctint #day{color:rgba(var(--ac,240,232,220),.9)}
 #cc{margin-top:12px;font:600 10px system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;opacity:.55;text-shadow:0 2px 12px rgba(0,0,0,.85)}
 #set button.sw{width:32px;height:32px;padding:0;border:2px solid rgba(255,255,255,.35)}
 #set button.sw.on{box-shadow:0 0 0 3px #fff;border-color:#000}
+/* ===== v2: liquid-glass look, login, request-access, lyric-effects ===== */
+:root{--bf:"Nunito",ui-rounded,"SF Pro Rounded","Avenir Next Rounded",system-ui,sans-serif;--glass:.6}
+#status.link{cursor:pointer;text-decoration:underline;text-underline-offset:3px;opacity:.9}
+.hint{font:12px system-ui,sans-serif;opacity:.55;margin-top:6px}
+
+/* --- iOS-27-style clock: Liquid Glass digits (glass slider), optional compact row --- */
+body.cs-liquid #clock{font-family:var(--bf)}
+body.cs-liquid #day{font-style:normal;font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:calc(11.5px*var(--cs,1));color:rgba(255,255,255,.8);text-shadow:0 1px 14px rgba(0,0,0,.4)}
+body.cs-liquid #time{font-weight:900;letter-spacing:-.025em;margin-top:2px;font-size:calc(clamp(44px,18vh,78px)*var(--cs,1));
+  background:
+    linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 130% 0/260% 100% no-repeat,
+    linear-gradient(178deg,rgba(255,255,255,calc(.5 + var(--glass)*.42)) 0%,rgba(255,255,255,calc(.5 - var(--glass)*.34)) 52%,rgba(255,255,255,calc(.3 + var(--glass)*.3)) 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:calc(.6px + var(--glass)*.8px) rgba(255,255,255,calc(.35 + var(--glass)*.35));
+  filter:drop-shadow(0 10px 26px rgba(0,0,0,.34)) drop-shadow(0 0 28px rgba(var(--ac,255,255,255),.3));
+  animation:sheen 8s ease-in-out infinite}
+@keyframes sheen{0%,50%{background-position:130% 0,0 0}100%{background-position:-40% 0,0 0}}
+body.live.compact #clock{display:flex;justify-content:center;align-items:baseline;gap:.7em}
+body.compact #time{font-size:calc(15px*var(--cs,1))!important;margin:0;animation:none}
+body.compact #day{font-size:calc(12px*var(--cs,1))!important}
+
+/* --- rim: slow flowing light around the screen edge --- */
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+#edge::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;
+  background:conic-gradient(from var(--ang),rgba(var(--g),0) 0deg,rgba(var(--g),.95) 70deg,rgba(255,255,255,.95) 110deg,rgba(var(--g),.0) 200deg,rgba(var(--g),.55) 280deg,rgba(var(--g),0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:ang 9s linear infinite;filter:blur(.6px)}
+@keyframes ang{to{--ang:360deg}}
+@media (prefers-reduced-motion:reduce){#edge::before,body.cs-liquid #time{animation:none}}
+
+/* --- now-playing controls: liquid glass pill --- */
+#ctl{border-radius:30px;padding:6px 18px 9px;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(30px) saturate(1.9);backdrop-filter:blur(30px) saturate(1.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.06),0 16px 44px rgba(0,0,0,.4)}
+#bar{height:5px}
+#btns button{transition:transform .15s}#btns button:active{transform:scale(.88)}
+#bplay{width:50px;height:50px;background:linear-gradient(180deg,#fff,#dfe3ff)!important;box-shadow:0 6px 22px rgba(var(--ac,255,255,255),.45),inset 0 -2px 4px rgba(0,0,0,.12)}
+#bsync{background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.guest #bnext svg{opacity:.45}
+
+/* --- settings sheet: frosted iOS sheet, switches --- */
+#set .sheet{background:rgba(26,26,32,.74);-webkit-backdrop-filter:blur(44px) saturate(1.8);backdrop-filter:blur(44px) saturate(1.8);border-radius:30px;border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 30px 80px rgba(0,0,0,.55)}
+#set .sh-h{background:rgba(26,26,32,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#set button{transition:background .2s,transform .12s}#set button:active{transform:scale(.95)}
+#set button.on{background:linear-gradient(180deg,#fff,#e4e7ff)}
+.tg input[type=checkbox]{-webkit-appearance:none;appearance:none;width:48px;height:29px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;transition:background .25s;flex:none;margin:0}
+.tg input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.tg input[type=checkbox]:checked{background:#34c759}
+.tg input[type=checkbox]:checked::after{transform:translateX(19px)}
+.tg input[type=range]{width:46%;height:auto;accent-color:#fff}
+
+/* --- login screen --- */
+#lg,#aur{position:fixed;inset:0;display:none;pointer-events:none}
+#lg{width:100%;height:100%}
+body.setup #lg,body.setup #aur{display:block}
+body.setup{background:radial-gradient(120% 110% at 15% 0%,#14163a 0%,#07071a 55%,#000 100%)}
+#aur i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:drift 18s ease-in-out infinite alternate}
+#aur i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-18vmax;background:radial-gradient(circle,#6a5cff,transparent 65%)}
+#aur i:nth-child(2){width:40vmax;height:40vmax;right:-10vmax;bottom:-16vmax;background:radial-gradient(circle,#ff5fa8,transparent 65%);animation-delay:-6s}
+#aur i:nth-child(3){width:30vmax;height:30vmax;left:40%;top:30%;background:radial-gradient(circle,#2fd1ff,transparent 65%);opacity:.3;animation-delay:-11s}
+@keyframes drift{to{transform:translate3d(6vmax,4vmax,0) scale(1.15)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(6deg)}}
+#setup{z-index:2;gap:14px}
+.lw{display:flex;align-items:center;justify-content:center;gap:clamp(22px,6vw,64px);flex-wrap:wrap;width:100%;max-width:900px}
+.brand{text-align:center;max-width:360px}
+.logo{width:64px;height:64px;filter:drop-shadow(0 0 16px rgba(170,190,255,.85));animation:bob 6s ease-in-out infinite}
+.logo.sm{width:38px;height:38px}
+#setup h1{font:900 clamp(36px,7vw,56px) var(--bf);letter-spacing:-.025em;margin:4px 0 0;background:linear-gradient(180deg,#fff 20%,#aab4ff 70%,#ff9ad0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#setup .tag{font:600 15px var(--bf);opacity:.75;margin:6px 0 14px;max-width:none}
+.demo{font:800 clamp(17px,3.2vw,22px) var(--bf);line-height:1.35;min-height:2.7em}
+.demo span{color:rgba(255,255,255,.26);transition:color .25s,text-shadow .25s}
+.demo span.on{color:#fff;text-shadow:0 0 14px rgba(190,205,255,.95)}
+.gl-card{box-sizing:border-box;width:min(88vw,340px);padding:18px;border-radius:30px;display:flex;flex-direction:column;gap:10px;text-align:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);
+  -webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 24px 70px rgba(0,0,0,.5)}
+.pri,.sec{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;min-height:50px;padding:10px 20px;border-radius:999px;font:800 16px var(--bf);text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .2s;flex-direction:row}
+#setup .pri,.ov .pri{background:linear-gradient(180deg,#fff,#dfe3ff);color:#0a0a14;border:0;box-shadow:0 8px 28px rgba(150,165,255,.45)}
+#setup .sec,.ov .sec{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28);flex-direction:column;gap:0;line-height:1.15}
+.pri:active,.sec:active{transform:scale(.97)}
+.sec small{font:600 11px system-ui,sans-serif;opacity:.6}
+.lnk{background:none;border:0;color:#fff;opacity:.7;font:600 13px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;padding:6px;cursor:pointer}
+.fine{font:11.5px system-ui,sans-serif;opacity:.5;margin:0}
+#setup .fine{font-size:11.5px;opacity:.5}
+.ab2{width:min(92vw,420px);box-sizing:border-box;padding:4px 14px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-align:left;font-family:system-ui,sans-serif}
+.ab2 summary{cursor:pointer;font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.7;padding:10px 0}
+#setup .ab2 p{font-size:12.5px;line-height:1.5;opacity:.88;margin:0 0 8px;max-width:none}
+.ab2 .ab-links{margin-bottom:6px}
+.ab2 .ab-num{margin-bottom:10px}
+
+/* --- request-access overlay --- */
+.ov{position:fixed;inset:0;z-index:12;display:none;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:12px;overflow:auto;font-family:system-ui,sans-serif}
+.ov.open{display:flex}
+.ov>.gl-card{margin:auto}
+.gl-card.wide{width:min(94vw,500px);text-align:left;align-items:stretch}
+.gl-card.wide .logo.sm{align-self:center}
+.gl-card h2{font:900 21px var(--bf);margin:0;text-align:center}
+.gl-card p{font-size:13px;line-height:1.5;opacity:.85;margin:0}
+.gl-card ol{margin:0;padding-left:20px;font-size:13px;line-height:1.55;opacity:.9}
+.fld{display:flex;gap:8px;flex-wrap:wrap}
+.fld input{flex:1 1 150px;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}
+.rw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.rw>*{flex:1 1 140px}
+.rw>.lnk{flex:0 0 auto}
+.rl,.rr{display:flex;flex-direction:column;gap:10px;min-width:0}
+@media (orientation:landscape) and (max-height:520px){.gl-card.wide{flex-direction:row;width:min(96vw,800px);gap:22px;align-items:center}.gl-card.wide>.logo.sm{display:none}.rl,.rr{flex:1 1 0}}
+#rqh{text-align:center}
+.gi{width:42px;height:42px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;background:linear-gradient(135deg,#6a5cff,#ff5fa8);color:#fff}
+@media (max-height:520px){.gl-card{padding:14px;gap:8px}.logo{width:48px;height:48px}.gl-card.wide p,.gl-card.wide ol{font-size:12px}}
+
+/* ===== v3: extra polish ===== */
+#vig{position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(130% 105% at 50% 42%,transparent 52%,rgba(0,0,0,.5) 100%)}
+body.live #vig{display:block}
+#edge::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;
+  background:conic-gradient(from calc(360deg - var(--ang)),rgba(255,255,255,0) 0deg,rgba(255,255,255,.75) 40deg,rgba(255,255,255,0) 120deg,rgba(var(--g),.8) 220deg,rgba(255,255,255,0) 300deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:hue-rotate(70deg) blur(.5px);opacity:.8}
+#row{opacity:.85}
+#tl{padding:7px 14px;border-radius:999px;font:600 12px system-ui,sans-serif;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#tl:empty{display:none}
+#gear{width:38px;height:38px;border-radius:50%;padding:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#card{padding:16px 26px 14px;border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 20px 60px rgba(0,0,0,.45)}
+#cimg{display:block;width:62px;height:62px;border-radius:14px;object-fit:cover;margin:0 auto 10px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.2)}
+#cimg:not([src]),#cimg[src=""]{display:none}
+.rp{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;pointer-events:none;z-index:20;border:1.5px solid rgba(255,255,255,.8);box-shadow:0 0 18px rgba(var(--g,255,255,255),.9);animation:rp .8s ease-out forwards}
+@keyframes rp{to{transform:scale(9);opacity:0}}
+.gl-card{position:relative;transform-style:preserve-3d}
+.lw .gl-card{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.gl-card::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--ang),rgba(255,255,255,0),rgba(150,165,255,.95) 25%,rgba(255,150,210,.9) 50%,rgba(255,255,255,0) 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ang 7s linear infinite}
+.gl-card::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 60%)}
+#setup .pri{background:linear-gradient(120deg,#fff,#cfd6ff 50%,#ffd3ec);background-size:200% 100%;animation:btn 5s ease-in-out infinite alternate}
+@keyframes btn{to{background-position:100% 0}}
+#setup h1{filter:drop-shadow(0 0 22px rgba(140,150,255,.5))}
+@media (orientation:landscape) and (max-height:520px){
+ #setup{justify-content:flex-start}
+ .lw{flex-wrap:nowrap;gap:18px;align-items:center}
+ .brand{flex:1 1 0;min-width:0}
+ .lw .gl-card{flex:0 0 min(46vw,330px);width:auto}
+ .logo{width:40px;height:40px}#setup h1{font-size:34px}#setup .tag{margin:2px 0 8px;font-size:13px}.demo{font-size:15px;min-height:2.4em}
+ .pri,.sec{min-height:42px;padding:6px 16px;font-size:15px}
+}
+
+/* ===== classic login (original layout, kept), with the new buttons ===== */
+body.setup{background:#000}
+body.setup #lg,body.setup #aur{display:none}
+#setup{gap:10px}
+#setup .lw,#setup .lw{flex-direction:column!important;flex-wrap:nowrap!important;gap:10px!important;max-width:440px}
+#setup .logo,#setup .demo{display:none}
+#setup .brand{max-width:440px;flex:none}
+#setup h1{font:600 28px Georgia,"Times New Roman",serif;letter-spacing:0;background:none;-webkit-text-fill-color:#fff;color:#fff;filter:none;margin:0}
+#setup .tag{font:13px system-ui,sans-serif;opacity:.8;margin:6px 0 0;max-width:440px}
+#setup .lw .gl-card{width:min(88vw,300px)!important;flex:none!important;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none!important;gap:8px}
+#setup .gl-card::before,#setup .gl-card::after{display:none}
+#setup .pri{min-height:46px;font:700 16px system-ui,sans-serif;background:#fff;animation:none;box-shadow:0 0 24px rgba(255,255,255,.18)}
+#setup .sec{min-height:42px;font:600 14px system-ui,sans-serif;border-radius:999px}
+#setup .about,#setup .ab2{max-width:420px;width:min(92vw,420px);margin-top:4px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+#setup .ab2 summary{padding:0 0 8px;font-size:11px;opacity:.55;list-style:none;cursor:default}
+#setup .ab2 summary::-webkit-details-marker{display:none}
+#setup .ab2 p{text-align:center}
+#setup .ab2 .ab-links{justify-content:center}
+#setup .ab2 .ab-num{text-align:center}
+#abtn{width:38px;height:38px;border-radius:50%;padding:0;margin-left:auto;margin-right:8px;color:#fff;font:italic 700 17px Georgia,serif;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#about .rw{margin-top:4px}
+#about .gl-card.wide{flex-direction:column!important;width:min(94vw,520px)!important;align-items:stretch;max-height:92vh;overflow:auto}
+#about .rw>*{flex:1 1 160px}
+#setup .ab2 .ab-h{font-size:11px;opacity:.55;padding:0 0 8px;text-align:left}
 </style>
 </head>
 <body>
 <img id="cover" alt="">
 <canvas id="gl"></canvas>
 <canvas id="c"></canvas>
-<div id="card"><div id="ct"></div><div id="ca"></div><div id="cc">✦ made by bazzi · @baeziix ✦</div></div>
+<div id="card"><img id="cimg" alt=""><div id="ct"></div><div id="ca"></div><div id="cc">✦ made by bazzi · @baeziix ✦</div></div>
+<div id="vig"></div>
 <div id="edge"></div>
 <div id="clock"><div id="day"></div><div id="time"></div></div>
 <div id="bottom">
@@ -177,14 +348,27 @@ body.ctint #day{color:rgba(var(--ac,240,232,220),.9)}
     </div>
   </div>
   <div id="status"></div>
-  <div id="row"><a id="tl" target="_blank" rel="noopener"></a><button id="gear" aria-label="Settings">⚙︎</button></div>
+  <div id="row"><a id="tl" target="_blank" rel="noopener"></a><button id="abtn" aria-label="About the developer">i</button><button id="gear" aria-label="Settings">⚙︎</button></div>
 </div>
+<canvas id="lg"></canvas>
+<div id="aur"><i></i><i></i><i></i></div>
 <div id="setup">
-  <h1>NightStar</h1>
-  <p>Lyrics that light up like stars, synced to what you're playing on Spotify.</p>
-  <button id="go">Log in with Spotify</button>
-  <div id="prob"></div>
-  <div class="about">
+  <div class="lw">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9aa6ff"/></linearGradient></defs><path fill="url(#lgG)" d="M2 32Q32 32 32 2Q32 32 62 32Q32 32 32 62Q32 32 2 32Z"/></svg>
+      <h1>NightStar</h1>
+      <p class="tag">Lyrics that light up like stars, synced to what you're playing on Spotify.</p>
+      <div class="demo" id="demo"></div>
+    </div>
+    <div class="gl-card">
+      <button id="go" class="pri"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M6.5 9.2c3.8-1.1 8.2-.8 11.3 1.1M7 12.6c3.2-.9 6.8-.6 9.5.9M7.6 15.7c2.5-.6 5.1-.4 7.2.8" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round"/></svg>Continue with Spotify</button>
+      <button id="gst" class="sec">Try guest mode<small>no Spotify needed</small></button>
+      <div id="prob"></div>
+      <button id="askb" class="lnk">Spotify blocked you? Request access</button>
+      <p class="fine">Free, always. Your login stays on your device.</p>
+    </div>
+  </div>
+  <div class="ab2">
     <div class="ab-h">About the maker</div>
     <p>Alright! I'm <b>bazzi</b> 👋 I've just finished school and I'm about to start uni to study engineering, with the dream of becoming a proper software engineer one day. NightStar is something I built in my spare time, and it's completely free.</p>
     <p>If you're enjoying it, a follow on Instagram would absolutely make my day. And if you fancy chucking a few quid my way, any donation, big or small, genuinely helps me get through uni and keep building new projects. Cheers, I'm well chuffed you're here ❤️</p>
@@ -197,6 +381,33 @@ body.ctint #day{color:rgba(var(--ac,240,232,220),.9)}
   <details class="dev"><summary>Developer</summary>
     <p>Redirect URI to register in the Spotify dashboard (tap to copy):</p><span id="uri"></span></details>
 </div>
+<div id="about" class="ov" role="dialog" aria-modal="true" aria-label="About the developer">
+  <div class="gl-card wide" style="text-align:center">
+    <h2>About the developer</h2>
+    <p>Alright! I'm <b>bazzi</b> 👋 I've just finished school and I'm about to start uni to study engineering, with the dream of becoming a proper software engineer one day. NightStar is something I built in my spare time, and it's completely free.</p>
+    <p>If you're enjoying it, a follow on Instagram would absolutely make my day. And if you fancy chucking a few quid my way, any donation, big or small, genuinely helps me get through uni and keep building new projects. Cheers, I'm well chuffed you're here ❤️</p>
+    <div class="rw"><a class="sec" href="https://instagram.com/baeziix" target="_blank" rel="noopener">Follow @baeziix</a><a class="pri" href="https://wa.me/447999954975?text=Hi%20bazzi%2C%20I%20love%20NightStar%20and%20want%20to%20support%20you%20%E2%9D%A4%EF%B8%8F" target="_blank" rel="noopener">Donate / say hi on WhatsApp</a></div>
+    <div class="hint">WhatsApp +44 7999 954975</div>
+    <button id="abx" class="lnk">Close</button>
+  </div>
+</div>
+<div id="need" class="ov" role="dialog" aria-modal="true" aria-label="Request access">
+  <div class="gl-card wide">
+    <svg class="logo sm" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9aa6ff"/></linearGradient></defs><path fill="url(#lgG2)" d="M2 32Q32 32 32 2Q32 32 62 32Q32 32 32 62Q32 32 2 32Z"/></svg>
+    <div class="rl"><h2>You're not on the guest list yet</h2>
+    <p>NightStar is in Spotify's invite-only mode, so Spotify blocks any account bazzi hasn't added. Nothing's wrong with your login, it's a quick fix:</p>
+    <ol>
+      <li>Put in your name and the email of your Spotify account</li>
+      <li>Send it to bazzi on WhatsApp or Instagram</li>
+      <li>Once you're added, tap <b>Check again</b>. No need to log in twice.</li>
+    </ol>
+    </div>
+    <div class="rr"><div class="fld"><input id="rqn" placeholder="Your name" autocomplete="name"><input id="rqe" type="email" placeholder="Spotify account email" autocomplete="email"></div>
+    <div class="rw"><a id="rqw" class="pri" target="_blank" rel="noopener">Send on WhatsApp</a><a id="rqi" class="sec" href="https://ig.me/m/baeziix" target="_blank" rel="noopener">DM on Instagram</a></div>
+    <div id="rqh" class="hint"></div>
+    <div class="rw"><button id="rqc" class="sec">Check again</button><button id="rqg" class="sec">Use guest mode meanwhile</button><button id="rqx" class="lnk">Close</button></div></div>
+  </div>
+</div>
 <div id="sp">
   <div id="sph"><input id="sq" placeholder="Search songs or artists" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="sx" aria-label="Close search">✕</button></div>
   <div id="sres"></div>
@@ -205,8 +416,9 @@ body.ctint #day{color:rgba(var(--ac,240,232,220),.9)}
   <div class="sh-h"><h2>Settings</h2><button id="setx" aria-label="Close">✕</button></div>
   <h3>Lyric font</h3><div class="chips" id="fonts"></div>
   <h3>Lyric size</h3><div class="seg" id="sz"><button data-v="0.85">Small</button><button data-v="1">Medium</button><button data-v="1.2">Large</button></div>
-  <h3>Effects</h3><div class="seg" id="fxs"><button data-v="1">Effects on</button><button data-v="0">No effects</button></div>
+  <h3>Background effects</h3><div class="seg" id="fxs"><button data-v="1">On</button><button data-v="0">Off</button></div><div class="hint">Cover motion, floating lights, shooting stars.</div>
   <h3>Lyric style</h3><div class="seg" id="ls"><button data-v="stars">Stars</button><button data-v="lines">Lines (Spotify style)</button></div>
+  <h3>Lyric effects</h3><div class="seg" id="lfx"><button data-v="0">Off</button><button data-v="1">Soft</button><button data-v="2">Full</button></div><div class="hint">Separate from background effects, so you can keep these on with the rest off (or the other way round).</div>
   <h3>Background</h3><div class="seg" id="cm"><button data-v="whole">Whole cover</button><button data-v="fill">Fill screen</button><button data-v="ambient">Ambient colour</button></div>
   <h3>Display</h3>
   
@@ -215,9 +427,11 @@ body.ctint #day{color:rgba(var(--ac,240,232,220),.9)}
   <label class="tg">React to bass (uses microphone)<input type="checkbox" id="tbass"></label>
   <h3>Lyric colour</h3><div class="chips" id="lcs"></div><div class="step" style="margin-top:8px">Custom colour <input type="color" id="lcp" value="#ffffff" style="width:46px;height:34px;border:0;background:none;padding:0"></div>
   <h3>Colour theme</h3><div class="chips" id="thm"><button data-v="cover">From cover</button><button data-v="warm">Warm</button><button data-v="ice">Ice</button><button data-v="rose">Rose</button><button data-v="mint">Mint</button><button data-v="gold">Gold</button><button data-v="white">White</button></div>
-  <h3>Clock</h3><div class="seg" id="cst"><button data-v="glass">Frosted</button><button data-v="sans">Thin</button><button data-v="bold">Bold</button><button data-v="mono">Digital</button></div>
+  <h3>Clock</h3><div class="seg" id="cst"><button data-v="liquid">Liquid Glass</button><button data-v="glass">Frosted</button><button data-v="sans">Thin</button><button data-v="bold">Bold</button><button data-v="mono">Digital</button></div>
   <div class="seg" id="csz" style="margin-top:8px"><button data-v="0.8">Small</button><button data-v="1">Medium</button><button data-v="1.35">Large</button><button data-v="1.8">Huge</button></div>
   <div class="seg" id="cpo" style="margin-top:8px"><button data-v="top">Top</button><button data-v="bottom">Bottom</button></div>
+  <label class="tg">Liquid Glass amount<input type="range" id="cgl" min="0" max="1" step=".05"></label>
+  <label class="tg">Compact clock (small, beside the date)<input type="checkbox" id="tcmp"></label>
   <label class="tg">24-hour time<input type="checkbox" id="t24"></label>
   <label class="tg">Show seconds<input type="checkbox" id="tsec"></label>
   <label class="tg">Show date<input type="checkbox" id="tdate"></label>
@@ -228,7 +442,7 @@ body.ctint #day{color:rgba(var(--ac,240,232,220),.9)}
   <label class="tg">Recording mode (hides all buttons, double-tap to bring them back)<input type="checkbox" id="trec"></label>
   <h3>Lyric timing</h3><div class="step"><button id="o2">Later −</button><span id="offv">0.00s</span><button id="o1">Earlier +</button><button id="o0">Reset</button></div>
   <h3>Creator</h3><div class="about" style="margin:0;max-width:none"><p style="font-size:12.5px;line-height:1.5;opacity:.88;margin:0 0 8px">Made with ❤️ by <b>bazzi</b>, a student building NightStar in his spare time. Using it in a video? A tag or a follow on Instagram means the world.</p><div class="ab-links" style="margin-top:0"><a class="ab-btn" href="https://instagram.com/baeziix" target="_blank" rel="noopener">Instagram @baeziix</a><a class="ab-btn" href="https://wa.me/447999954975?text=Hi%20bazzi%2C%20I%20love%20NightStar%20%E2%9D%A4%EF%B8%8F" target="_blank" rel="noopener">WhatsApp</a></div></div>
-  <h3>Account</h3><button id="m3">Disconnect Spotify</button>
+  <h3>Account</h3><div class="chips"><button id="mg">Use guest mode (no Spotify)</button><button id="mreq">Request access</button><button id="m3">Disconnect Spotify</button></div>
   <div class="cr">Made by bazzi · <a href="https://instagram.com/baeziix" target="_blank" rel="noopener">@baeziix</a> · <a href="https://wa.me/447999954975" target="_blank" rel="noopener">WhatsApp</a></div>
 </div></div>
 <div id="rot" onclick="window.portraitOk=1;layout()"><div style="text-align:center">Rotate your phone sideways<br><small style="opacity:.5;font-size:13px">tap to stay in portrait</small></div></div>
@@ -240,10 +454,12 @@ const S={track:{id:''},words:[],seed:0};
 const clk={t:performance.now(),p:0,playing:false};   // playback clock, re-anchored on every poll
 const LEAD=.15;                                       // show words a hair early so the pop lands on the beat
 let offset=parseFloat(LS.offset||'0')||0, token='', expires=0, running=false, liveMode=false;
+let GUEST=LS.guest==='1',needMode=false,needSeen=false;
 
 const status=t=>{$('status').textContent=t};
 const problem=t=>{$('prob').textContent=t};
-function show(mode){liveMode=mode==='live';document.body.classList.toggle('live',liveMode);document.body.classList.toggle('setup',mode==='setup');layout();}
+function show(mode){if(mode==='live'&&!LS.seenAbout){setTimeout(()=>{if(!LS.seenAbout){LS.seenAbout='1';$('about').classList.add('open');}},1800);}
+  liveMode=mode==='live';document.body.classList.toggle('live',liveMode);document.body.classList.toggle('setup',mode==='setup');layout();}
 const position=()=>clk.p+(clk.playing?(performance.now()-clk.t)/1000:0)+offset+LEAD;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const eOut=t=>1-Math.pow(1-t,3), eIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -254,13 +470,13 @@ const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'
 function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);const s='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';return Array.from(a,v=>s[v%62]).join('');}
 async function login(){
   const id=CLIENT_ID; problem('');
-  const v=rnd(96); LS.verifier=v;
+  const v=rnd(96); LS.verifier=v;try{sessionStorage.verifier=v;}catch(e){}
   const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   const u=new URL('https://accounts.spotify.com/authorize');
   u.search=new URLSearchParams({client_id:id,response_type:'code',redirect_uri:redirect,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state',code_challenge_method:'S256',code_challenge:ch}).toString();
   location.href=u.toString();
 }
-function logout(){delete LS.refresh;token='';show('setup');}
+function logout(){delete LS.refresh;delete LS.guest;GUEST=false;document.body.classList.remove('guest');token='';needMode=false;needSeen=false;$('status').classList.remove('link');status('');S.track={id:''};S.words=[];clk.playing=false;show('setup');}
 async function tokenReq(p){
   p.client_id=CLIENT_ID;
   let r;
@@ -278,10 +494,10 @@ async function tokenReq(p){
 let kickFn=null;const kick=()=>{if(kickFn)kickFn();};   // poll again right now (after a control action)
 async function loop(){
   if(running)return;running=true;
-  while(LS.refresh){
+  while(LS.refresh&&!GUEST){
     let wait=2;
     if(Date.now()>expires)await tokenReq({grant_type:'refresh_token',refresh_token:LS.refresh});
-    if(LS.refresh)wait=await poll();
+    if(LS.refresh&&!GUEST)wait=await poll();
     await new Promise(r=>{const id=setTimeout(r,wait*1000);kickFn=()=>{clearTimeout(id);r();};});
   }
   running=false;
@@ -295,8 +511,9 @@ async function poll(){
   catch(e){status('No connection');return 4;}
   const got=performance.now(),wall=Date.now();
   if(r.status===401){expires=0;return 1;}
-  if(r.status===403){status("Spotify refused this account. Message bazzi (@baeziix) to get added, then log in again");return 30;}
+  if(r.status===403){needAccess();return 15;}
   if(r.status===429)return parseFloat(r.headers.get('Retry-After'))||10;
+  if(needMode){clearNeed();status('');}
   const j=r.status===200?await r.json().catch(()=>null):null;
   const it=j&&j.item;
   if(!it||!it.id){clk.p=position()-offset-LEAD;clk.t=performance.now();clk.playing=false;if(!S.track.id)status('Play something in Spotify');return 3;}
@@ -337,7 +554,7 @@ async function poll(){
   return sus?.7:2;
 }
 function showCard(){
-  const c=$('card');$('ct').textContent=S.track.title;$('ca').textContent=S.track.artist;
+  const c=$('card');$('cimg').src=S.track.cover||'';$('ct').textContent=S.track.title;$('ca').textContent=S.track.artist;
   c.classList.remove('show');void c.offsetWidth;c.classList.add('show');introT0=performance.now();
 }
 
@@ -663,7 +880,7 @@ function drawGroup(V,a,b,A,live){
     let tx=p.x;if(s<1){const tw=x.measureText(w.text).width;tx=clamp(tx,tw/2+10,W-tw/2-10);}
     const ty=Math.min(p.y+yoff,H-LB-size*.5);
     x.strokeStyle='rgba('+SK+','+.42*al+')';x.lineWidth=size*.16;x.lineJoin='round';x.strokeText(w.text,tx,ty);
-    if(s<.9){x.shadowColor='rgb('+WH+')';x.shadowBlur=SB(lerp(12,0,s)*k);}
+    if(s<.9&&CFG.lfx>=1){x.shadowColor='rgb('+WH+')';x.shadowBlur=SB(lerp(12,0,s)*k);}
     x.fillStyle='rgba('+WH+','+al+')';x.fillText(w.text,tx,ty);
   }
   x.shadowBlur=0;
@@ -671,12 +888,12 @@ function drawGroup(V,a,b,A,live){
   // the live star: sparkle, ring, ripple, crosshair, burst
   const w=words[b],q=clamp(age/.3,0,1),e=eOut(q),tw=1+.06*Math.sin(pos*9);
   const ra=clamp(age/.9,0,1);
-  if(CFG.fx&&age<.9){x.strokeStyle='rgba('+WH+','+(.7*(1-ra))+')';x.lineWidth=1;x.beginPath();x.arc(head.x,head.y,(19+44*eOut(ra))*k,0,6.2832);x.stroke();}
-  for(let n=0;n<7&&CFG.fx&&age<.7;n++){
+  if(CFG.lfx>=2&&age<.9){x.strokeStyle='rgba('+WH+','+(.7*(1-ra))+')';x.lineWidth=1;x.beginPath();x.arc(head.x,head.y,(19+44*eOut(ra))*k,0,6.2832);x.stroke();}
+  for(let n=0;n<7&&CFG.lfx>=2&&age<.7;n++){
     const ang=R(b*7+n)*6.2832,rr=(16+34*eOut(age/.7))*k,al=1-age/.7;
     x.fillStyle='rgba('+WH+','+al*.9+')';x.beginPath();x.arc(head.x+Math.cos(ang)*rr,head.y+Math.sin(ang)*rr,1.6*k*(1-age/.9),0,6.2832);x.fill();
   }
-  x.save();x.shadowColor='rgb('+WH+')';x.shadowBlur=SB(12*k);x.fillStyle='rgb('+WH+')';star(head,15*k*(.75+.25*e)*tw);x.fill();
+  x.save();x.shadowColor='rgb('+WH+')';x.shadowBlur=CFG.lfx?SB(12*k):0;x.fillStyle='rgb('+WH+')';star(head,15*k*(.75+.25*e)*tw);x.fill();
   x.strokeStyle='rgb('+WH+')';x.lineWidth=1.2;x.beginPath();x.arc(head.x,head.y,19*k,0,6.2832);x.stroke();x.restore();
   x.strokeStyle='rgba('+WH+',.6)';x.lineWidth=.8;x.beginPath();
   x.moveTo(head.x-36*k*e,head.y);x.lineTo(head.x+36*k*e,head.y);x.moveTo(head.x,head.y-26*k*e);x.lineTo(head.x,head.y+26*k*e);x.stroke();
@@ -685,10 +902,10 @@ function drawGroup(V,a,b,A,live){
   const size=bs*sc;x.font='800 '+size+'px '+FONT;
   const wd=x.measureText(w.text).width,tx=clamp(head.x,wd/2+10,W-wd/2-10),ty=Math.min(head.y+28*k+bs*.5,H-LB-bs*.5);
   x.fillStyle='rgb('+WH+')';
-  for(let j=3;j>=1&&CFG.fx&&gh>.02;j--){x.globalAlpha=A*.2*gh*(1-.18*j);x.fillText(w.text,tx-j*2*k*gh,ty-j*8*k*gh);}
+  for(let j=3;j>=1&&CFG.lfx>=2&&gh>.02;j--){x.globalAlpha=A*.2*gh*(1-.18*j);x.fillText(w.text,tx-j*2*k*gh,ty-j*8*k*gh);}
   x.globalAlpha=A*clamp(age/.12,0,1);
   x.strokeStyle='rgba('+SK+',.45)';x.lineWidth=size*.14;x.lineJoin='round';x.strokeText(w.text,tx,ty);
-  x.shadowColor='rgb('+WH+')';x.shadowBlur=SB((10+10*gh)*k);x.fillText(w.text,tx,ty);
+  x.shadowColor='rgb('+WH+')';x.shadowBlur=CFG.lfx?SB((10+10*gh)*k):0;x.fillText(w.text,tx,ty);
   x.shadowBlur=0;x.globalAlpha=1;
 }
 
@@ -719,6 +936,12 @@ function lineRows(l,W,sz){
   for(let i=l.a;i<=l.b;i++){const w=x.measureText(ws[i].text).width;let r=rows[rows.length-1];if(r.c.length&&r.w+sp+w>mx){r={c:[],w:0};rows.push(r);}r.w+=(r.c.length?sp:0)+w;r.c.push({i,w});}
   l.key=key;l.rows=rows;l.sp=sp;return rows;
 }
+function spark(sx,sy,sz,now,i){   // glowing tip + rising glitter at the sung edge of the current word
+  x.save();x.globalAlpha=1;x.shadowColor='rgb('+WH+')';x.shadowBlur=sz*.9;x.fillStyle='rgb('+WH+')';
+  x.beginPath();x.arc(sx,sy,sz*.07,0,6.2832);x.fill();x.shadowBlur=0;
+  for(let n=0;n<3;n++){const t=(now/700+n/3+R(i*3+n))%1;x.globalAlpha=(1-t)*.8;x.beginPath();x.arc(sx+Math.sin(n*2.1+i)*sz*.35*t,sy-t*sz*.9,sz*.035*(1-t)+.4,0,6.2832);x.fill();}
+  x.restore();
+}
 function drawLines(W,H,k,pos,cur,dt,now){
   if(S.lw!==S.words)buildLines();
   const L=S.lines,ws=S.words,d=Math.min(devicePixelRatio||1,2.5);if(!L||!L.length)return;
@@ -743,8 +966,9 @@ function drawLines(W,H,k,pos,cur,dt,now){
         x.globalAlpha=al*lerp(1,.42,l.act);x.fillStyle='rgb('+WH+')';x.fillText(w.text,px,y+dy);
         if(p>0&&l.act>.02){
           x.save();x.beginPath();x.rect(px-4,y-sz,o.w*p+4,sz*2);x.clip();
-          if(CFG.fx&&p<1){x.shadowColor='rgb('+WH+')';x.shadowBlur=sz*.6*d;}
+          if(CFG.lfx>=1&&p<1){x.shadowColor='rgb('+WH+')';x.shadowBlur=sz*.6*d;}
           x.globalAlpha=al;x.fillText(w.text,px,y+dy);x.restore();
+          if(CFG.lfx>=2&&p<1&&i===ci)spark(px+o.w*p,y+dy,sz,now,o.i);
         }
         px+=o.w+l.sp;
       }});
@@ -776,17 +1000,18 @@ function motes(W,H,dt,now){shoot(W,H,dt);
 let lastT=performance.now();
 function draw(){
   requestAnimationFrame(draw);
-  if(!liveMode)return;
+  if(!liveMode){loginFx();return;}
   const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   const W=ROT?innerHeight:innerWidth,H=ROT?innerWidth:innerHeight,d=Math.min(devicePixelRatio||1,2.5);
   pulse=Math.max(0,pulse-dt*2.5);updateBar();
+  if(GUEST&&clk.playing&&S.track.dur&&rawPos()>=S.track.dur){clk.p=S.track.dur;clk.t=performance.now();clk.playing=false;syncPlay();}
   const words=S.words,pos=position();
   // current word (binary search on start times)
   let lo=0,hi=words.length-1,cur=-1;
   while(lo<=hi){const m=(lo+hi)>>1;if(words[m].time<=pos){cur=m;lo=m+1;}else hi=m-1;}
   const k=Math.min(W/852,H/393);
   if(cur!==lastCur){
-    if(cur>=0&&lastCur>=0&&cur-lastCur>=1&&cur-lastCur<=2){
+    if(cur>=0&&lastCur>=0&&cur-lastCur>=1&&cur-lastCur<=2&&CFG.lfx>=1){
       const p=pt(cur);rips.push({x:(p.x-.5)*(W/H),y:.5-p.y,t0:now,a:clamp(.8+words[cur].d*.25,.8,1.5)});pulse=1;
     }
     lastCur=cur;
@@ -858,7 +1083,7 @@ const FONTS=[   // [name, canvas/CSS stack, average glyph width, Google Fonts fa
   ['Bebas Neue','"Bebas Neue","Arial Narrow",Impact,sans-serif',.42,'Bebas+Neue'],
   ['Caveat','"Caveat","Bradley Hand",cursive',.46,'Caveat:wght@600;700'],
   ['Mono','ui-monospace,"SF Mono",Menlo,Consolas,monospace',.62]];
-let CFG=Object.assign({font:0,size:1,cmode:'fill',cap:true,clock:true,glow:true,bass:false,fx:true,ls:'stars',theme:'cover',cst:'glass',csz:1,cpo:'top',h24:true,secs:false,date:true,tint:false,bars:false,rim:1,lc:'auto'},JSON.parse(LS.cfg||'{}')),BT=.38,BB=.75,LB=46;CFG.cap=false;
+let CFG=Object.assign({font:0,size:1,cmode:'fill',cap:true,clock:true,glow:true,bass:false,fx:true,ls:'stars',theme:'cover',cst:'glass',csz:1,cpo:'top',h24:true,secs:false,date:true,tint:false,bars:false,rim:1,lc:'auto',lfx:2,glass:.6,compact:false},JSON.parse(LS.cfg||'{}')),BT=.38,BB=.75,LB=46;CFG.cap=false;if(CFG.v!==2){CFG.v=2;CFG.cst='liquid';}
 const gfDone={};
 function gfont(f){
   if(!f[3]||gfDone[f[3]])return;gfDone[f[3]]=1;
@@ -876,9 +1101,9 @@ function applyCfg(save){
   document.body.classList.toggle('nofx',!CFG.fx);['whole','fill','ambient'].forEach(m=>document.body.classList.toggle('m-'+m,CFG.cmode===m));
   document.querySelectorAll('#fxs button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===CFG.fx));
   document.querySelectorAll('#ls button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.ls));
-  const B=document.body.classList;B.toggle('bars',CFG.bars);B.toggle('ctint',CFG.tint);B.toggle('cpb',CFG.cpo==='bottom');['glass','sans','bold','mono'].forEach(m=>B.toggle('cs-'+m,CFG.cst===m));
+  const B=document.body.classList;B.toggle('bars',CFG.bars);B.toggle('ctint',CFG.tint);B.toggle('cpb',CFG.cpo==='bottom');['liquid','glass','sans','bold','mono'].forEach(m=>B.toggle('cs-'+m,CFG.cst===m));B.toggle('compact',CFG.compact);document.documentElement.style.setProperty('--glass',CFG.glass);$('cgl').value=CFG.glass;$('tcmp').checked=CFG.compact;
   document.documentElement.style.setProperty('--cs',CFG.csz);
-  [['thm','theme'],['cst','cst'],['csz','csz'],['cpo','cpo'],['rim','rim']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',String(b.dataset.v)===String(CFG[k]))));
+  [['thm','theme'],['cst','cst'],['csz','csz'],['cpo','cpo'],['rim','rim'],['lfx','lfx']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',String(b.dataset.v)===String(CFG[k]))));
   document.querySelectorAll('#lcs button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.lc));if(/^#/.test(CFG.lc))$('lcp').value=CFG.lc;
   $('t24').checked=CFG.h24;$('tsec').checked=CFG.secs;$('tdate').checked=CFG.date;$('ttint').checked=CFG.tint;$('tbars').checked=CFG.bars;tick();
   $('tclk').checked=CFG.clock;$('tglow').checked=CFG.glow;$('tbass').checked=CFG.bass;
@@ -891,7 +1116,7 @@ document.querySelectorAll('#fxs button').forEach(b=>b.onclick=()=>{CFG.fx=b.data
 document.querySelectorAll('#ls button').forEach(b=>b.onclick=()=>{CFG.ls=b.dataset.v;S.lw=null;applyCfg(1);});
 
 const bind=(id,k,cv)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{CFG[k]=cv?cv(b.dataset.v):b.dataset.v;applyCfg(1);});
-bind('thm','theme');bind('cst','cst');bind('csz','csz',parseFloat);bind('cpo','cpo');bind('rim','rim',parseFloat);
+bind('lfx','lfx',parseInt);bind('thm','theme');bind('cst','cst');bind('csz','csz',parseFloat);bind('cpo','cpo');bind('rim','rim',parseFloat);
 [['t24','h24'],['tsec','secs'],['tdate','date'],['ttint','tint'],['tbars','bars']].forEach(([id,k])=>$(id).onchange=e=>{CFG[k]=e.target.checked;applyCfg(1);});
 $('trec').onchange=e=>{document.body.classList.toggle('rec',e.target.checked);if(e.target.checked)openSet(false);};
 [['auto','Auto'],['#ffffff','White'],['#000000','Black'],['#fff3d6','Cream'],['#ff4d5e','Red'],['#ff8a3d','Orange'],['#ffe14d','Yellow'],['#b6ff4d','Lime'],['#3dff9a','Green'],['#2de2d0','Teal'],['#4dd8ff','Cyan'],['#4d7cff','Blue'],['#a066ff','Purple'],['#ff5cc8','Pink'],['#ffb59a','Peach'],['#c9b8ff','Lavender'],['#9a9a9a','Grey']].forEach(([v,n])=>{const b=document.createElement('button');b.dataset.v=v;b.title=n;if(v==='auto')b.textContent='Auto';else{b.className='sw';b.style.background=v;}b.onclick=()=>{CFG.lc=v;applyCfg(1);};$('lcs').appendChild(b);});
@@ -909,6 +1134,11 @@ $('set').onclick=e=>{if(e.target.id==='set')openSet(false);};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openSet(false);});
 $('o1').onclick=()=>nudge(.1);$('o2').onclick=()=>nudge(-.1);$('o0').onclick=()=>nudge(0);
 $('m3').onclick=()=>{openSet(false);logout();};
+$('mg').onclick=()=>{openSet(false);if(GUEST)stopGuest();else startGuest();};
+$('mreq').onclick=()=>{openSet(false);showNeed(true);};
+$('cgl').oninput=e=>{CFG.glass=parseFloat(e.target.value);applyCfg(1);};
+$('tcmp').onchange=e=>{CFG.compact=e.target.checked;applyCfg(1);};
+$('gst').onclick=()=>startGuest();
 $('offv').textContent=(offset>=0?'+':'')+offset.toFixed(2)+'s';
 applyCfg(0);
 
@@ -963,13 +1193,15 @@ document.addEventListener('pointerdown',e=>{
   showCtl(!$('ctl').classList.contains('show'));
 });
 $('bplay').onclick=async()=>{
+  if(GUEST&&!S.track.id){openSearch();return;}
   bump();const was=clk.playing;
   clk.p=rawPos();clk.t=performance.now();clk.playing=!was;syncPlay();      // react instantly
+  if(GUEST)return;
   if(!await control('PUT',was?'/me/player/pause':'/me/player/play')){clk.p=rawPos();clk.t=performance.now();clk.playing=was;syncPlay();}
   setTimeout(kick,500);
 };
-$('bnext').onclick=async()=>{bump();if(await control('POST','/me/player/next'))setTimeout(kick,500);};
-$('bprev').onclick=async()=>{bump();if(await control('POST','/me/player/previous'))setTimeout(kick,500);};
+$('bnext').onclick=async()=>{bump();if(GUEST){openSearch();return;}if(await control('POST','/me/player/next'))setTimeout(kick,500);};
+$('bprev').onclick=async()=>{bump();if(GUEST){clk.p=0;clk.t=performance.now();return;}if(await control('POST','/me/player/previous'))setTimeout(kick,500);};
 const bw=$('barw'),fracAt=e=>{const r=$('bar').getBoundingClientRect();return ROT?clamp((e.clientY-r.top)/r.height,0,1):clamp((e.clientX-r.left)/r.width,0,1);};
 bw.addEventListener('pointerdown',e=>{dragFrac=fracAt(e);bw.setPointerCapture(e.pointerId);bump();});
 bw.addEventListener('pointermove',e=>{if(dragFrac!==null){dragFrac=fracAt(e);bump();}});
@@ -978,6 +1210,7 @@ bw.addEventListener('pointerup',async e=>{
   if(dragFrac===null)return;
   const sec=fracAt(e)*(S.track.dur||0);dragFrac=null;if(!S.track.id)return;
   clk.p=sec;clk.t=performance.now();jumpUntil=performance.now()+4000;bump();
+  if(GUEST)return;
   if(await control('PUT','/me/player/seek?position_ms='+Math.round(sec*1000)))setTimeout(kick,500);else kick();
 });
 // search
@@ -988,8 +1221,10 @@ function msg(t){const b=$('sres');b.textContent='';const d=document.createElemen
 async function doSearch(){
   const q=$('sq').value.trim(),seq=++sSeq;
   if(!q){$('sres').textContent='';return;}
+  if(GUEST)return gSearch(q,seq);
   const r=await sp('GET','/search?'+new URLSearchParams({q,type:'track',limit:'10'}));
   if(seq!==sSeq)return;
+  if(r.status===403){msg('Spotify blocked this account (not added yet)');showNeed(true);return;}
   if(!r.ok){msg('Search failed'+(r.status?' ('+r.status+')':''));return;}
   const j=await r.json().catch(()=>null),items=(j&&j.tracks&&j.tracks.items)||[];
   if(!items.length){msg('No songs found');return;}
@@ -1018,18 +1253,138 @@ $('sq').oninput=()=>{clearTimeout(sT);sT=setTimeout(doSearch,350);};
 $('sq').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(sT);doSearch();$('sq').blur();}};
 syncPlay();
 
-if('serviceWorker' in navigator&&LS.bv!=='3'&&!/[?&]code=/.test(location.search)){LS.bv='3';navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{});}
+if('serviceWorker' in navigator&&LS.bv!=='4'&&!/[?&]code=/.test(location.search)){LS.bv='4';navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{});}
+// ---------- v2: login backdrop, request-access, guest mode ----------
+const LG=$('lg'),lx=LG.getContext('2d');let ST=null;
+function loginFx(){   // drifting constellation behind the login screen
+  if(!document.body.classList.contains('setup'))return;
+  const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,2);
+  if(LG.width!==Math.round(W*d)||LG.height!==Math.round(H*d)){LG.width=Math.round(W*d);LG.height=Math.round(H*d);ST=null;}
+  if(!ST)ST=Array.from({length:Math.round(clamp(W*H/9000,40,100))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.2,vy:(Math.random()-.5)*.2,r:.5+Math.random()*1.6,ph:Math.random()*6.28}));
+  const t=performance.now()/1000;lx.setTransform(d,0,0,d,0,0);lx.clearRect(0,0,W,H);
+  for(const s of ST){s.x+=s.vx;s.y+=s.vy;if(s.x<-10)s.x=W+10;if(s.x>W+10)s.x=-10;if(s.y<-10)s.y=H+10;if(s.y>H+10)s.y=-10;}
+  lx.lineWidth=.6;
+  for(let i=0;i<ST.length;i++)for(let j=i+1;j<ST.length;j++){const a=ST[i],b=ST[j],dd=Math.hypot(a.x-b.x,a.y-b.y);
+    if(dd<115){lx.strokeStyle='rgba(190,210,255,'+(.24*(1-dd/115))+')';lx.beginPath();lx.moveTo(a.x,a.y);lx.lineTo(b.x,b.y);lx.stroke();}}
+  for(const s of ST){const tw=.5+.5*Math.sin(t*1.4+s.ph);lx.fillStyle='rgba(255,255,255,'+(.3+.65*tw)+')';lx.beginPath();lx.arc(s.x,s.y,s.r*(.8+.4*tw),0,6.2832);lx.fill();}
+  lsT-=1/60;if(lsT<=0&&!lsS){lsT=2+Math.random()*3;lsS={x:Math.random()*W*.7,y:Math.random()*H*.4,t:0};}
+  if(lsS){lsS.t+=.018;const px=lsS.x+lsS.t*W*.45,py=lsS.y+lsS.t*H*.3,g=lx.createLinearGradient(px,py,px-90,py-55);g.addColorStop(0,'rgba(255,255,255,'+(.9*(1-lsS.t))+')');g.addColorStop(1,'rgba(255,255,255,0)');lx.strokeStyle=g;lx.lineWidth=1.8;lx.beginPath();lx.moveTo(px,py);lx.lineTo(px-90,py-55);lx.stroke();if(lsS.t>=1)lsS=null;}
+}
+let lsT=1,lsS=null;
+document.addEventListener('pointermove',e=>{
+  if(!document.body.classList.contains('setup'))return;
+  const W=innerWidth,H=innerHeight,st=document.documentElement.style;
+  st.setProperty('--ry',((e.clientX/W-.5)*9).toFixed(2)+'deg');st.setProperty('--rx',((.5-e.clientY/H)*7).toFixed(2)+'deg');
+  document.querySelectorAll('.gl-card').forEach(c=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');});
+});
+document.addEventListener('pointerdown',e=>{   // soft ripple wherever you tap
+  const d=document.createElement('div');d.className='rp';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),850);
+});
+(()=>{   // little "words light up" preview on the login screen
+  const el=$('demo'),ws='Every word lights up like a star'.split(' ');
+  ws.forEach((w,i)=>{if(i)el.appendChild(document.createTextNode(' '));const s=document.createElement('span');s.textContent=w;el.appendChild(s);});
+  const sp=[...el.children];let i=0;
+  setInterval(()=>{if(!document.body.classList.contains('setup'))return;sp.forEach((s,k)=>s.classList.toggle('on',k<i));i=(i+1)%(sp.length+3);},420);
+})();
+
+// generated artwork: used when there is no cover (idle screen, guest songs without artwork)
+function genCover(seed,hue){
+  let h=0;for(const c of String(seed))h=(h*31+c.charCodeAt(0))>>>0;h=hue===undefined?h%360:hue;
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='hsl('+h+',55%,9%)';g.fillRect(0,0,256,256);
+  [[.25,.3,.55,h,75,50],[.78,.35,.5,(h+70)%360,80,52],[.5,.85,.6,(h+300)%360,75,46]].forEach(([x,y,r,hh,s,l])=>{
+    const gr=g.createRadialGradient(x*256,y*256,0,x*256,y*256,r*256);gr.addColorStop(0,'hsla('+hh+','+s+'%,'+l+'%,.95)');gr.addColorStop(1,'hsla('+hh+','+s+'%,'+l+'%,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);});
+  return c.toDataURL('image/jpeg',.85);
+}
+
+// request access (Spotify dev-mode allowlist)
+const ADMIN_WA='447999954975';
+function reqText(){const n=$('rqn').value.trim(),e=$('rqe').value.trim();return 'Hi bazzi! I love NightStar. Could you add me so I can log in with Spotify?'+(n?'\nName: '+n:'')+(e?'\nSpotify email: '+e:'');}
+function updReq(){$('rqw').href='https://wa.me/'+ADMIN_WA+'?text='+encodeURIComponent(reqText());try{LS.rqn=$('rqn').value;LS.rqe=$('rqe').value;}catch(e){}}
+function showNeed(on){
+  if(on){try{$('rqn').value=LS.rqn||'';$('rqe').value=LS.rqe||'';}catch(e){}updReq();$('rqh').textContent='';}
+  $('need').classList.toggle('open',on);
+}
+const hideNeed=()=>showNeed(false);
+function needAccess(){
+  needMode=true;$('status').classList.add('link');status('Not added to NightStar yet. Tap here to request access');
+  if(!needSeen){needSeen=true;showNeed(true);}
+}
+function clearNeed(){needMode=false;needSeen=false;$('status').classList.remove('link');hideNeed();}
+$('rqn').oninput=$('rqe').oninput=updReq;
+$('rqi').onclick=()=>{try{navigator.clipboard.writeText(reqText());$('rqh').textContent='Message copied. Paste it into the DM.';}catch(e){}};
+$('rqx').onclick=hideNeed;
+$('abtn').onclick=()=>$('about').classList.add('open');$('abx').onclick=()=>$('about').classList.remove('open');$('about').onclick=e=>{if(e.target.id==='about')$('about').classList.remove('open');};
+$('need').onclick=e=>{if(e.target.id==='need')hideNeed();};
+$('rqc').onclick=()=>{if(LS.refresh&&!GUEST){hideNeed();status('Checking…');kick();}else login();};
+$('rqg').onclick=()=>startGuest();
+$('askb').onclick=()=>showNeed(true);
+$('status').onclick=()=>{if(needMode)showNeed(true);};
+
+// guest mode: no Spotify account needed. Search any song with timed lyrics, play your music anywhere, tap SYNC.
+function startGuest(){
+  LS.guest='1';GUEST=true;document.body.classList.add('guest');hideNeed();
+  S.track={id:''};S.words=[];clk.playing=false;clk.p=0;syncPlay();problem('');
+  show('live');wake();showCtl(true);updGuestUI();
+  $('sq').placeholder='Search any song with lyrics';
+  status('Search a song, start your music, then tap SYNC when a line begins');
+  openSearch();
+}
+function stopGuest(){
+  delete LS.guest;GUEST=false;document.body.classList.remove('guest');S.track={id:''};S.words=[];clk.playing=false;syncPlay();updGuestUI();
+  $('sq').placeholder='Search songs or artists';
+  if(LS.refresh){show('live');wake();loop();status('');}else show('setup');
+}
+function updGuestUI(){$('mg').textContent=GUEST?'Switch to Spotify':'Use guest mode (no Spotify)';}
+async function gSearch(q,seq){
+  let items=[];
+  try{const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q}));if(!r.ok){msg('Search failed');return;}items=await r.json();}catch(e){msg('No connection');return;}
+  if(seq!==sSeq)return;
+  const seen=new Set();
+  items=(Array.isArray(items)?items:[]).filter(o=>o.syncedLyrics&&!o.instrumental).filter(o=>{const k=(o.trackName+'|'+o.artistName).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).slice(0,15);
+  if(!items.length){msg('No songs with timed lyrics found, try another search');return;}
+  const box=$('sres');box.textContent='';
+  for(const o of items){
+    const row=document.createElement('div');row.className='sr';
+    const im=document.createElement('i');im.className='gi';im.textContent='✦';
+    const w=document.createElement('div'),a=document.createElement('b'),c=document.createElement('span');
+    a.textContent=o.trackName;c.textContent=o.artistName+(o.duration?' · '+fmt(o.duration):'');
+    w.append(a,c);row.append(im,w);row.onclick=()=>gPlay(o);box.appendChild(row);
+  }
+}
+async function gCover(id){
+  const t=S.track;
+  try{
+    const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:t.artist+' '+clean(t.title),entity:'song',limit:'1'}));
+    const j=await r.json(),u=j.results&&j.results[0]&&j.results[0].artworkUrl100;if(!u)return;
+    const big=u.replace(/\d+x\d+bb/,'600x600bb');
+    const ok=await new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(true);im.onerror=()=>res(false);im.src=big;});   // test first: a failed cover would switch WebGL off
+    if(ok&&S.track.id===id){S.track.cover=big;setCover(big);}
+  }catch(e){}
+}
+function gPlay(o){
+  closeSearch();const id='g'+o.id;
+  S.track={id,title:o.trackName||'',artist:o.artistName||'',album:o.albumName||'',dur:o.duration||0,cover:null,link:''};
+  S.words=LC[id]=parse(o.syncedLyrics||'');S.noLyrics=!S.words.length;S.seed=Math.floor(Math.random()*1000);P.length=0;lastCur=-1;S.lw=null;
+  clk.p=0;clk.t=performance.now();clk.playing=true;syncPlay();
+  setCover(genCover(S.track.artist+S.track.title));gCover(id);
+  const a=$('tl');a.textContent=S.track.title+' · '+S.track.artist;a.removeAttribute('href');
+  showCard();showCtl(true);
+  status(S.noLyrics?'No timed lyrics for this song':'Start your music now. Tap SYNC when a line begins, or nudge timing in settings');
+}
+
 async function boot(){
   $('uri').textContent=redirect;
-  tick();setInterval(tick,1000);initGL();requestAnimationFrame(draw);
+  tick();setInterval(tick,1000);initGL();if(gl)setCover(genCover('nightstar',255));requestAnimationFrame(draw);document.body.classList.toggle('guest',GUEST);updGuestUI();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   const q=new URLSearchParams(location.search);
   if(q.has('code')||q.has('error')){
     history.replaceState(null,'',redirect);
-    if(q.get('code'))await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:redirect,code_verifier:LS.verifier||''});
-    else problem('Spotify said: '+q.get('error'));
+    if(q.get('code'))await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:redirect,code_verifier:LS.verifier||(()=>{try{return sessionStorage.verifier;}catch(e){return '';}})()||''});
+    else problem(q.get('error')==='access_denied'?'Login cancelled. Tap the button to try again':'Spotify said: '+q.get('error'));
   }
-  if(LS.refresh){show('live');wake();loop();showCtl(true);}else show('setup');
+  if(GUEST){show('live');wake();showCtl(true);status('Search a song, start your music, then tap SYNC when a line begins');}
+  else if(LS.refresh){show('live');wake();loop();showCtl(true);}else show('setup');
 }
 boot();
 </script>
