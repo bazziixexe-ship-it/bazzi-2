@@ -43,7 +43,7 @@ body.noglow #edge{display:none!important}
 #set .cr a{color:#fff}
 /* glowing screen rim */
 #edge{position:fixed;inset:0;border-radius:55px;pointer-events:none;display:none;
-  box-shadow:inset 0 0 0 1.5px rgba(var(--g),.75),inset 0 0 14px 3px rgba(var(--g),.9),inset 0 0 46px 6px rgba(var(--g),.4),inset 0 0 120px 10px rgba(var(--g),.12);
+  box-shadow:inset 0 0 0 2px rgba(var(--g),.95),inset 0 0 18px 4px rgba(var(--g),1),inset 0 0 60px 10px rgba(var(--g),.5),inset 0 0 150px 16px rgba(var(--g),.18);
   animation:breathe 7s ease-in-out infinite}
 body.live #edge{display:block}
 @keyframes breathe{0%,100%{opacity:.86}50%{opacity:1}}
@@ -191,7 +191,7 @@ body.live.nofx.m-ambient{background:rgb(var(--bg,0,0,0))}
   <h3>Account</h3><button id="m3">Disconnect Spotify</button>
   <div class="cr">Made by bazzi · <a href="https://instagram.com/baeziix" target="_blank" rel="noopener">@baeziix</a> · <a href="https://wa.me/447999954975" target="_blank" rel="noopener">WhatsApp</a></div>
 </div></div>
-<div id="rot">Rotate your phone sideways</div>
+<div id="rot" onclick="window.portraitOk=1;layout()"><div style="text-align:center">Rotate your phone sideways<br><small style="opacity:.5;font-size:13px">tap to stay in portrait</small></div></div>
 <script>
 const $=id=>document.getElementById(id), LS=localStorage;
 const redirect=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -292,6 +292,7 @@ async function poll(){
     showCard();
     lyrics(S.track);setTimeout(prefetch,1200);
   }
+  const rem=S.track.dur-pe;if(playing&&S.track.dur&&rem<5)return clamp(rem+.15,.3,1.5);
   if(playing&&S.track.dur&&pe>S.track.dur-35&&pfFor!==S.track.id){pfFor=S.track.id;prefetch();}
   return sus?.7:2;
 }
@@ -307,12 +308,12 @@ async function lyrics(t,again,pre){
   let failed=false;const get=async(p,q)=>{try{const r=await fetch('https://lrclib.net/api/'+p+'?'+new URLSearchParams(q));if(r.ok)return await r.json();if(r.status!==404)failed=true;return null;}catch(e){failed=true;return null;}};
   const dur=String(Math.round(t.dur));
   const pick=o=>o&&typeof o.syncedLyrics==='string'&&o.syncedLyrics?o.syncedLyrics:null;
-  const [g1,g2]=await Promise.all([get('get',{track_name:t.title,artist_name:t.artist,album_name:t.album,duration:dur}),get('get',{track_name:clean(t.title),artist_name:t.artist,duration:dur})]);
+  const [g1,g2,g3]=await Promise.all([get('get',{track_name:t.title,artist_name:t.artist,album_name:t.album,duration:dur}),get('get',{track_name:clean(t.title),artist_name:t.artist,duration:dur}),get('search',{track_name:t.title,artist_name:t.artist})]);
   let lrc=pick(g1)||pick(g2);
   
   if(!lrc){
-    for(const q of [{track_name:t.title,artist_name:t.artist},{track_name:clean(t.title),artist_name:t.artist},{q:clean(t.title)+' '+t.artist}]){
-      const list=await get('search',q);
+    for(const [qi,q] of [{track_name:t.title,artist_name:t.artist},{track_name:clean(t.title),artist_name:t.artist},{q:clean(t.title)+' '+t.artist}].entries()){
+      const list=qi===0?g3:await get('search',q);
       if(Array.isArray(list)){
         const d=o=>Math.abs((o.duration||0)-t.dur);
         const hits=list.filter(o=>pick(o)).sort((a,b)=>d(a)-d(b));
@@ -440,19 +441,19 @@ void main(){
   }
   float m=smoothstep(.6,1.7,f);
   // displacement: slow ambient wobble + strong inside the lenses + ripples launched by each word
-  vec2 disp=vec2(sin(uv.y*20.+t*.8)+.5*sin(uv.y*43.-t*1.1),.4*sin(uv.x*13.+t*.6))*.0025;
-  disp+=m*vec2(sin(uv.y*15.+t*1.+q.x*5.),cos(uv.x*9.-t*.7+q.y*4.))*.02;
+  vec2 disp=vec2(sin(uv.y*20.+t*.8)+.5*sin(uv.y*43.-t*1.1),.4*sin(uv.x*13.+t*.6))*.004;
+  disp+=m*vec2(sin(uv.y*15.+t*1.+q.x*5.),cos(uv.x*9.-t*.7+q.y*4.))*.038;
   float rg=0.;for(int i=0;i<6;i++){
     vec4 rp=uRip[i];
     if(rp.w>0.){
       vec2 dd=q-rp.xy;float dl=length(dd)+1e-4;float rad=rp.z*.6;float xx=(dl-rad)*7.;
-      disp+=dd/dl/vec2(asp,1.)*sin((dl-rad)*40.)*exp(-xx*xx)*exp(-rp.z*1.6)*rp.w*.012;rg+=exp(-xx*xx)*exp(-rp.z*1.6)*rp.w;
+      disp+=dd/dl/vec2(asp,1.)*sin((dl-rad)*40.)*exp(-xx*xx)*exp(-rp.z*1.6)*rp.w*.022;rg+=exp(-xx*xx)*exp(-rp.z*1.6)*rp.w;
     }
   }
   vec2 u=uv+disp;
   vec3 sharp=cov(u,0.);
   float ring=m*(1.-m)*4.;
-  vec3 gh=.5*(cov(u+vec2(.010,0.),0.)+cov(u-vec2(.010,0.),0.));
+  vec3 gh=.5*(cov(u+vec2(.02,0.),0.)+cov(u-vec2(.02,0.),0.));
   sharp=mix(sharp,gh,ring*.75);
   // blurs come from the texture's mip chain: smooth, no noise, cheap
   vec2 o1=vec2(.016/asp,.016),o2=vec2(.032/asp,.032);
@@ -461,15 +462,16 @@ void main(){
   vec3 frost=(cov(u,fb)*2.+cov(u+o2,fb)+cov(u-o2,fb)+cov(u+vec2(o2.x,-o2.y),fb)+cov(u+vec2(-o2.x,o2.y),fb))/6.;
   vec3 clean=mix(tint(sharp)*.96,tint(frost)*1.05,uAmb);
   vec3 glow=tint(bloom)*(.42+uBass*.45)*(1.-uAmb);
-  vec3 fro=tint(frost)*1.2;
+  vec3 fro=tint(frost)*1.4;
   vec3 col=mix(clean+glow*(1.-m),fro,m*.92);
   
   float v=1.-smoothstep(.35,1.25,length(q*vec2(.75,1.25)*1.35));
   col*=.62+.38*v;
   float sh=exp(-pow((uv.y-(.17+.03*sin(uv.x*6.+t*.55)))*10.,2.));
   
-  col+=uAcc*(sh*.10*(.6+.4*sin(t*.5))+m*.07+rg*.2)*(1.-uAmb*.5);
-  float au=.5+.5*sin(q.x*2.2+t*.25+sin(q.y*3.+t*.2)*1.5);col+=uAcc*au*.05*smoothstep(0.,1.,uv.y)*(1.-uAmb*.5);
+  col+=uAcc*(sh*.05*(.6+.4*sin(t*.5))+m*.12+rg*.25)*(1.-uAmb*.5);
+  float au=.5+.5*sin(q.x*2.2+t*.25+sin(q.y*3.+t*.2)*1.5);col+=uAcc*au*.02*smoothstep(0.,1.,uv.y)*(1.-uAmb*.5);
+  col=mix(col,col*(.25+.75*uAcc),.4);   // grade the whole picture toward the cover colour
   col*=1.+uBass*.1;
   col*=1.-uIntro*.55;
   col+=(hash(uv*uRes+fract(t))-.5)*.008;
@@ -531,7 +533,7 @@ function dominant2(c){   // hue-true accent: the strongest vivid hue family, bri
   }catch(e){return [1,1,1];}
 }
 function setGlow(a){          // rim light takes the cover's colour, pushed toward white so it still reads as light
-  const m=v=>Math.round(255*(v*.7+.3)),key=m(a[0])+','+m(a[1])+','+m(a[2]);WH=a.map(v=>Math.round(255*(v*.42+.58))).join(',');
+  const m=v=>Math.round(255*(v*.85+.15)),key=m(a[0])+','+m(a[1])+','+m(a[2]);WH=a.map(v=>Math.round(255*(v*.42+.58))).join(',');
   if(key!==glowKey){glowKey=key;const st=document.documentElement.style;st.setProperty('--g',key);st.setProperty('--ac',a.map(v=>Math.round(255*(v*.5+.5))).join(','));st.setProperty('--bg',a.map(v=>Math.round(255*v*.26)).join(','));}
 }
 function setCover(url){
@@ -556,7 +558,7 @@ function setCover(url){
   im.src=url;
 }
 function drawGL(now,W,H,d,dt){
-  const sc=Math.min(1,900/(W*d)),w=Math.max(2,Math.round(W*d*sc)),h=Math.max(2,Math.round(H*d*sc));
+  const sc=Math.min(1,760/(W*d)),w=Math.max(2,Math.round(W*d*sc)),h=Math.max(2,Math.round(H*d*sc));
   if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h;gl.viewport(0,0,w,h);}
   gl.useProgram(prog);
   mixv=Math.min(1,mixv+dt/1.4);
@@ -565,7 +567,7 @@ function drawGL(now,W,H,d,dt){
   const ma=eIO(mixv),acc=[0,1,2].map(i=>lerp(accA[i],accB[i],ma));
   gl.uniform3f(U.uAcc,acc[0],acc[1],acc[2]);setGlow(acc);
   const intro=1-eOut(clamp((now-introT0)/2400,0,1)), tm=now/1000;
-  gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uT,tm);gl.uniform1f(U.uMix,eIO(mixv));gl.uniform1f(U.uIntro,intro);const bs=bassNow(dt);gl.uniform1f(U.uPulse,Math.max(pulse,bs*.8));gl.uniform1f(U.uBass,bs);
+  gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uT,tm);gl.uniform1f(U.uMix,eIO(mixv));gl.uniform1f(U.uIntro,intro);const bs=bassNow(dt);gl.uniform1f(U.uPulse,Math.max(pulse,bs*.8));gl.uniform1f(U.uBass,bs);$('edge').style.filter='brightness('+(1+bs*.8).toFixed(2)+')';
   const arr=new Float32Array(24);
   for(let i=rips.length-1;i>=0;i--)if((now-rips[i].t0)/1000>2.4)rips.splice(i,1);
   rips.slice(-6).forEach((r,i)=>{arr[i*4]=r.x;arr[i*4+1]=r.y;arr[i*4+2]=(now-r.t0)/1000;arr[i*4+3]=r.a;});
@@ -775,8 +777,8 @@ function bassNow(dt){
 // ---------- Auto-rotate: held upright, the whole app turns itself to landscape ----------
 let ROT=false;
 function layout(){
-  ROT=liveMode&&innerHeight>innerWidth;const b=document.body.style;
-  b.cssText=ROT?'position:fixed;top:0;left:0;margin:0;width:'+innerHeight+'px;height:'+innerWidth+'px;transform-origin:0 0;transform:translateX('+innerWidth+'px) rotate(90deg)':'';
+  ROT=false;document.body.style.cssText='';
+  $('rot').style.display=liveMode&&innerHeight>innerWidth&&!window.portraitOk?'flex':'none';
 }
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,150));
 document.addEventListener('pointerdown',()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}},{once:true});   // real lock where the browser allows it (installed app / Android)
@@ -840,7 +842,7 @@ const openSet=on=>{$('set').classList.toggle('open',on);if(on)FONTS.forEach(gfon
 $('gear').onclick=()=>openSet(true);$('setx').onclick=()=>openSet(false);
 $('set').onclick=e=>{if(e.target.id==='set')openSet(false);};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openSet(false);});
-$('o1').onclick=()=>nudge(.25);$('o2').onclick=()=>nudge(-.25);$('o0').onclick=()=>nudge(0);
+$('o1').onclick=()=>nudge(.1);$('o2').onclick=()=>nudge(-.1);$('o0').onclick=()=>nudge(0);
 $('m3').onclick=()=>{openSet(false);logout();};
 $('offv').textContent=(offset>=0?'+':'')+offset.toFixed(2)+'s';
 applyCfg(0);
