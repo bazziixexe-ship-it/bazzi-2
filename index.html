@@ -1783,5 +1783,108 @@ body.live.pin #np{display:block}
   };
 }catch(e){console.warn('no-lyrics animation',e);}})();
 </script>
+<script>
+// ---------- Japanese songs: English letters (romaji) or English meaning, with the Japanese underneath if wanted ----------
+(function(){try{
+  if(CFG.jp===undefined)CFG.jp='romaji';
+  if(CFG.jpSub===undefined)CFG.jpSub=false;
+  const KANA=/[\u3041-\u30ff\uff66-\uff9f]/,KANJI=/[\u3400-\u9fff々]/,CJK=/[\u3000-\u30ff\u3400-\u9fff々\uff00-\uffef]/;
+  const T={};('あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa ゐi ゑe をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ゔvu ぁa ぃi ぅu ぇe ぉo ゃya ゅyu ょyo ゎwa').split(' ').forEach(e=>T[e[0]]=e.slice(1));
+  // kana only; needs no internet
+  function romaji(str){
+    const h=str.normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+    let o='',dbl=false;
+    for(let i=0;i<h.length;i++){const c=h[i],n=h[i+1];
+      if(c==='っ'){dbl=true;continue;}
+      if(c==='ー'||(c==='〜'&&o)){o+=(o.match(/[aeiou](?=[^aeiou]*$)/)||[''])[0];continue;}
+      let r=T[c];
+      if(r===undefined){o+={'、':', ','。':'. ','・':' ','「':'"','」':'"','　':' '}[c]||c;dbl=false;continue;}
+      if(n&&'ゃゅょ'.includes(n)&&r.length>1&&r.endsWith('i')){r=/^(shi|chi|ji)$/.test(r)?r.slice(0,-1)+T[n][1]:r.slice(0,-1)+T[n];i++;}
+      else if(n&&'ぁぃぅぇぉ'.includes(n)&&r.length>1){r=r.slice(0,-1)+T[n];i++;}
+      if(dbl){r=(r.startsWith('ch')?'t':r[0])+r;dbl=false;}
+      o+=r;}
+    return o.replace(/\s+/g,' ').trim();
+  }
+  // kanji and English meanings need a translation service (Google's free, unofficial endpoint)
+  const cache={};
+  function ask(line){
+    return cache[line]||(cache[line]=fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=en&dt=t&dt=rm&q='+encodeURIComponent(line))
+      .then(r=>{if(!r.ok)throw 0;return r.json();})
+      .then(j=>({en:j[0].map(a=>a&&a[0]||'').join('').trim(),ro:j[0].map(a=>a&&a[3]||'').join(' ').trim()}))
+      .catch(()=>{delete cache[line];return null;}));
+  }
+  function split(words){
+    const lines=[];let last;
+    for(const w of words){if(w.ln!==last){lines.push([]);last=w.ln;}lines[lines.length-1].push(w);}
+    return lines.map(l=>({w:l,text:l.reduce((t,w)=>t+(t&&!(w.exact&&/[\u3041-\u30ff\u3400-\u9fff々]$/.test(t)&&/^[\u3041-\u30ff\u3400-\u9fff々]/.test(w.text))?' ':'')+w.text,'')}));
+  }
+  function convert(src,got){
+    const lines=split(src),out=[],orig=[];let gs=0,count=0,prev=0;
+    lines.forEach((l,n)=>{
+      const g=got[l.text],jp=CJK.test(l.text);let text=l.text;
+      if(jp){if(CFG.jp==='english')text=(g&&g.en)||(KANJI.test(l.text)?l.text:romaji(l.text));
+        else text=KANJI.test(l.text)?((g&&g.ro)||l.text):romaji(l.text);}
+      const a=l.w[0],z=l.w[l.w.length-1],start=a.time,end=Math.max(start+.4,a.exact?z.time+z.d:(z.lineEnd||z.time+z.d));
+      const parts=text.split(/\s+/).filter(Boolean);if(!parts.length)return;
+      const total=parts.reduce((t,p)=>t+p.length+1,0);
+      if(out.length&&(count>=12||start-prev>=5.5)){gs=out.length;count=0;}prev=start;
+      let at=start;
+      parts.forEach((p,i)=>{
+        const same=parts.length===l.w.length&&CFG.jp!=='english',dur=same?l.w[i].d:(end-start)*(p.length+1)/total;
+        out.push({text:p,time:same?l.w[i].time:at,d:Math.max(.12,dur),gs,ln:n,exact:a.exact});at+=dur;count++;});
+      out[out.length-1].lineEnd=z.lineEnd||end;
+      orig[n]={text:l.text,jp,time:start,end};
+    });
+    out.src=src;out.orig=orig;out.mode=CFG.jp;return out;
+  }
+  function show(words){S.words=words;S.lw=null;P.length=0;lastCur=-1;}
+  function apply(){
+    const cur=S.words;if(!cur||!cur.length)return;
+    const src=cur.src||cur;
+    if(CFG.jp==='off'){if(cur.src)show(src);return;}
+    if(cur.mode===CFG.jp)return;
+    if(!src.some(w=>KANA.test(w.text))){cur.mode=CFG.jp;return;}        // not Japanese
+    const got={};show(convert(src,got));                                   // kana is converted straight away
+    const need=[...new Set(split(src).map(l=>l.text).filter(t=>CJK.test(t)&&(CFG.jp==='english'||KANJI.test(t))))];
+    if(!need.length)return;
+    const id=S.track.id,mode=CFG.jp,shown=S.words;let i=0;
+    const worker=async()=>{while(i<need.length){const t=need[i++];got[t]=await ask(t);}};
+    Promise.all([worker(),worker(),worker(),worker()]).then(()=>{
+      if(S.track.id===id&&CFG.jp===mode&&S.words===shown)show(convert(src,got));});
+  }
+  // Japanese underneath: characters spring up one by one, then light up as the line is sung
+  function under(now){
+    const w=S.words;if(!CFG.jpSub||!w||!w.orig||!document.body.classList.contains('live'))return;
+    const pos=position()-LEAD;
+    let l=null;for(const o of w.orig){if(o&&o.time<=pos+.15)l=o;}
+    if(!l||!l.jp||pos>l.end+3)return;
+    const cv=x.canvas,W=cv.clientWidth,H=cv.clientHeight,dp=cv.width/W,age=pos+.15-l.time,ch=Array.from(l.text);
+    x.save();x.setTransform(dp,0,0,dp,0,0);x.textAlign='center';x.textBaseline='middle';
+    let size=clamp(H*.055,14,28)*CFG.size;const font=()=>{x.font='700 '+size+'px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif';};font();
+    let tw=x.measureText(l.text).width;if(tw>W*.6){size*=W*.6/tw;font();tw=W*.6;}
+    const widths=ch.map(c=>x.measureText(c).width),sum=widths.reduce((a,b)=>a+b,0),sing=clamp((l.end-l.time)*.85,.5,5),y=H*.925,fade=clamp((l.end+3-pos)/.8,0,1);
+    let px=W/2-sum/2;
+    ch.forEach((c,i)=>{
+      const t=clamp((age-i*Math.min(.045,.6/ch.length))/.45,0,1),spring=t?1-Math.exp(-6*t)*Math.cos(9*t):0;
+      const lit=clamp(age/sing*ch.length-i,0,1),hit=Math.sin(Math.PI*lit);
+      if(t){x.save();x.translate(px+widths[i]/2,y+(1-spring)*size*.9-hit*size*.22);x.scale(1+hit*.18,1+hit*.18);
+        x.globalAlpha=fade*Math.min(1,t*2)*(.4+.6*lit);x.fillStyle='rgb('+WH+')';x.shadowColor=lit?'rgb('+WH+')':'rgba(0,0,0,.8)';x.shadowBlur=(lit?6+14*hit:6)*dp;
+        x.fillText(c,0,0);x.restore();}
+      px+=widths[i];});
+    x.restore();
+  }
+  (function loop(now){requestAnimationFrame(loop);apply();under(now||performance.now());})();
+
+  const sheet=document.querySelector('#set .sheet'),end=$('covend');
+  const h=document.createElement('h3');h.textContent='Japanese songs';const seg=document.createElement('div');seg.className='seg';
+  [['romaji','English letters'],['english','English meaning'],['off','Japanese']].forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>{CFG.jp=v;applyCfg(1);};seg.appendChild(b);});
+  const tg=document.createElement('label');tg.className='tg';tg.innerHTML='Japanese underneath<input type="checkbox" id="tjp">';
+  [h,seg,tg].forEach(e=>sheet.insertBefore(e,end));
+  const mark2=()=>{seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.jp));$('tjp').checked=CFG.jpSub;};
+  const _ap=applyCfg;applyCfg=function(v){_ap(v);mark2();};
+  $('tjp').onchange=e=>{CFG.jpSub=e.target.checked;applyCfg(1);};mark2();
+  window.jpText={romaji,convert};
+}catch(e){console.warn('japanese',e);}})();
+</script>
 </body>
 </html>
