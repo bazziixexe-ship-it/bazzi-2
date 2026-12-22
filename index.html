@@ -1490,8 +1490,8 @@ body.live.pin #np{display:block}
 </style>
 <script>
 (function(){try{
-  if(!CFG.flowAdded){CFG.flowAdded=1;if(CFG.anim!=='classic')CFG.anim='auto';}
-  if(CFG.clean===undefined)CFG.clean=true;
+  if(!CFG.fxBack){CFG.fxBack=1;CFG.anim='classic';CFG.clean=false;}
+  
   const B=document.body.classList;
   const bg=document.createElement('div');bg.id='bg';document.body.insertBefore(bg,$('gl'));
   const np=document.createElement('div');np.id='np';np.innerHTML='<b></b><span></span><small>✦ made by bazzi · @baeziix ✦</small>';document.body.appendChild(np);
@@ -1507,7 +1507,7 @@ body.live.pin #np{display:block}
   const sheet=document.querySelector('#set .sheet'),end=$('covend');
   const tg=document.createElement('label');tg.className='tg';tg.innerHTML='Liquid effects on cover<input type="checkbox" id="tliq">';sheet.insertBefore(tg,end);
   const h=document.createElement('h3');h.textContent='Lyric animation';const seg=document.createElement('div');seg.className='seg';
-  [['auto','Auto'],['flow','Flow (smoothest)'],['silk','Silk'],['classic','Classic']].forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>{CFG.anim=v;applyCfg(1);};seg.appendChild(b);});
+  [['classic','Original effects'],['silk','Silk']].forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>{CFG.anim=v;applyCfg(1);};seg.appendChild(b);});
   sheet.insertBefore(h,end);sheet.insertBefore(seg,end);
   function extra(){B.toggle('clean',!!CFG.clean);$('tliq').checked=!CFG.clean;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.anim));}
   const _ap=applyCfg;applyCfg=function(s){_ap(s);extra();};
@@ -1614,60 +1614,13 @@ body.live.pin #np{display:block}
     x.restore();
   }
 
-  // ---- Flow: one continuous light sweeping through gliding lines ----
-  let FL=null,flW=null,at=0,flT=performance.now(),slowW=null,slowV=false,gx=null,gy=0;
-  function slow(){const w=S.words;if(w!==slowW){slowW=w;slowV=w.length>1&&w.length/Math.max(1,w[w.length-1].time-w[0].time)<1.9;}return slowV;}
-  const flowing=()=>CFG.anim==='flow'||(CFG.anim==='auto'&&slow());
-  function lay(l,W,size){
-    const key=W+'|'+size+'|'+FONT+'|'+document.fonts.status;if(l.key===key)return l.rows;
-    x.font='700 '+size+'px '+FONT;const gap=size*.3,rows=[{c:[],w:0}];
-    for(let i=l.a;i<=l.b;i++){const w=x.measureText(S.words[i].text).width;let r=rows[rows.length-1];
-      if(r.c.length&&r.w+gap+w>W*.76){r={c:[],w:0};rows.push(r);}r.c.push({i,w,x:r.w+(r.c.length?gap:0)});r.w+=(r.c.length>1?gap:0)+w;}
-    l.key=key;return l.rows=rows;
-  }
-  function flow(W,H,k,pos,cur,now){
-    const dt=Math.min(.1,(now-flT)/1000);flT=now;const ws=S.words;if(!ws.length)return;
-    if(ws!==flW){flW=ws;FL=[];let last=-1;ws.forEach((w,i)=>{if(w.ln!==last){FL.push({a:i,b:i});last=w.ln;}else FL[FL.length-1].b=i;w.fl=FL.length-1;});at=cur>=0?ws[cur].fl:0;gx=null;}
-    const pin=pinned(),ci=cur>=0?ws[cur].fl:0;
-    at+=(ci-at)*(1-Math.exp(-dt*4.2));
-    const size=Math.round(clamp(H*(pin?.068:.085),18,40)*CFG.size),lh=size*1.25,mid=H*(pin?.815:.53);
-    const height=i=>FL[i]?lay(FL[i],W,size).length*lh+size*.75:lh;
-    const f=clamp(Math.floor(at),0,FL.length-1),fr=at-f,off=fr*(height(f)+height(f+1))/2;
-    x.save();x.textAlign='left';x.textBaseline='middle';
-    for(let i=Math.max(0,f-2);i<=Math.min(FL.length-1,f+3);i++){
-      const near=clamp(1-Math.abs(i-at),0,1),dist=Math.abs(i-at);
-      const al=pin?sm((near-.35)/.65):near+(1-near)*clamp(.34-.11*(dist-1),0,.34);
-      if(al<.01)continue;
-      let y=mid-off;if(i>f)for(let j=f;j<i;j++)y+=(height(j)+height(j+1))/2;else for(let j=i;j<f;j++)y-=(height(j)+height(j+1))/2;
-      const rows=lay(FL[i],W,size),sc=.84+.16*sm(near);
-      x.save();x.translate(W/2,y);x.scale(sc,sc);x.font='700 '+size+'px '+FONT;
-      rows.forEach((r,n)=>{const ry=(n-(rows.length-1)/2)*lh;
-        for(const o of r.c){
-          const w=ws[o.i],nx=ws[o.i+1],dur=clamp(nx&&nx.ln===w.ln?nx.time-w.time:w.d,.15,1.4);
-          const p=i<ci?1:i>ci?0:clamp((pos-w.time)/dur,0,1),x0=-r.w/2+o.x,lift=i===ci?sm((pos-w.time)/.7)*near:0,yy=ry-size*.06*lift;
-          x.shadowBlur=0;x.globalAlpha=al;
-          if(p>0&&p<1){const e=p*1.5-.5,g=x.createLinearGradient(x0,0,x0+o.w,0);
-            g.addColorStop(0,rgba(e<0?clamp(1+e*1.3,.3,1):1));g.addColorStop(clamp(e,0,1),rgba(e<0?clamp(1+e*1.3,.3,1):1));g.addColorStop(clamp(e+.5,0,1),rgba(.3));g.addColorStop(1,rgba(.3));x.fillStyle=g;}
-          else{x.fillStyle=rgba(p?1:lerp(1,.3,near));if(p&&near>.5&&CFG.lfx>=1){x.shadowColor=rgba(.6);x.shadowBlur=size*.35*V_d();}}
-          x.fillText(w.text,x0,yy);
-          if(o.i===cur){const tx=W/2+(x0+o.w*p)*sc,ty=y+(yy-size*.8)*sc;if(gx===null){gx=tx;gy=ty;}const q=1-Math.exp(-dt*7);gx+=(tx-gx)*q;gy+=(ty-gy)*q;}
-        }});
-      x.restore();
-    }
-    x.shadowBlur=0;x.globalAlpha=1;
-    if(cur>=0&&gx!==null)orb(gx,gy,size*.19,pos);
-    x.restore();
-  }
-  const V_d=()=>Math.min(devicePixelRatio||1,2.5);
-
   const pinned=()=>CFG.cmode==='ambient'&&CFG.mini&&!!S.track.cover;
   const G=drawGroup,L=drawLines;
   drawGroup=function(V,a,b,A,live){
     if(pinned()){if(live)ribbon(V.W,V.H,V.k,V.pos,b,performance.now());return;}
-    if(flowing()){if(live)flow(V.W,V.H,V.k,V.pos,b,performance.now());return;}
     return (CFG.anim==='classic'?G:silk)(V,a,b,A,live);
   };
-  drawLines=function(W,H,k,pos,cur,dt,now){if(flowing())return flow(W,H,k,pos,cur,now);if(pinned())return ribbon(W,H,k,pos,cur,now);return L(W,H,k,pos,cur,dt,now);};
+  drawLines=function(W,H,k,pos,cur,dt,now){if(pinned())return ribbon(W,H,k,pos,cur,now);return L(W,H,k,pos,cur,dt,now);};
 
   (function watch(){
     requestAnimationFrame(watch);
