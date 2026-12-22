@@ -815,10 +815,10 @@ function drawLines(W,H,k,pos,cur,dt,now){
         x.globalAlpha=al*.9;x.lineWidth=sz*.12;x.strokeStyle='rgba('+SK+',.38)';x.strokeText(w.text,px,y+dy);
         x.globalAlpha=al*lerp(1,.42,l.act);x.fillStyle='rgb('+WH+')';x.fillText(w.text,px,y+dy);
         if(p>0&&l.act>.02){
-          x.save();x.beginPath();x.rect(px-4,y-sz,o.w*p+4,sz*2);x.clip();
+          x.save();x.beginPath();x.rect(isAr(w.text)?px+o.w*(1-p):px-4,y-sz,o.w*p+4,sz*2);x.clip();
           if(CFG.lfx>=1&&p<1){x.shadowColor='rgb('+WH+')';x.shadowBlur=sz*.6*d;}
           x.globalAlpha=al;x.fillText(w.text,px,y+dy);x.restore();
-          if(CFG.lfx>=2&&p<1&&i===ci)spark(px+o.w*p,y+dy,sz,now,o.i);
+          if(CFG.lfx>=2&&p<1&&i===ci)spark(isAr(w.text)?px+o.w*(1-p):px+o.w*p,y+dy,sz,now,o.i);
         }
         px+=o.w+l.sp;
       }});
@@ -1353,7 +1353,7 @@ body.live #mini{display:block}
           const w=ws[o.i],act=i===ci;
           const p=i<ci?1:act?eIO(clamp((pos-w.time)/Math.max(.15,Math.min(w.d*.9,1.1)),0,1)):0,dy=act&&p>0&&p<1?-sz*.07*Math.sin(p*3.1416):0;
           x.font='700 '+sz+'px '+FONT;
-          if(act&&p>0&&p<1){const ft=.3,s0=clamp(p*(1+ft)-ft,0,1),s1=clamp(p*(1+ft),0,1),g=x.createLinearGradient(px,0,px+o.w,0);
+          if(act&&p>0&&p<1){const ft=.3,s0=clamp(p*(1+ft)-ft,0,1),s1=clamp(p*(1+ft),0,1),g=isAr(w.text)?x.createLinearGradient(px+o.w,0,px,0):x.createLinearGradient(px,0,px+o.w,0);
             g.addColorStop(0,'rgba('+WH+',1)');g.addColorStop(s0,'rgba('+WH+',1)');g.addColorStop(s1,'rgba('+WH+',.38)');g.addColorStop(1,'rgba('+WH+',.38)');x.fillStyle=g;x.globalAlpha=1;}
           else{x.fillStyle='rgb('+WH+')';x.globalAlpha=act?(p>=1?1:.38):al;}
           x.fillText(w.text,px,y+dy);x.shadowBlur=0;px+=o.w+l.sp;
@@ -1596,6 +1596,7 @@ body.live.pin #np{display:block}
       for(let i=a;i<=b;i++){const w=x.measureText(ws[i].text).width;let r=rows[rows.length-1];
         if(r.c.length&&r.w+gap+w>W*.86){r={c:[],w:0};rows.push(r);}r.w+=(r.c.length?gap:0)+w;r.c.push({i,w});}
       if(rows.length<=2||size<=14)break;size*=.9;}
+    rows.forEach(r=>{if(r.c.length&&isAr(ws[r.c[0].i].text))r.c.reverse();});
     const gap=size*.3,lh=size*1.25,enter=out((pos-ws[a].time)/.55),y0=H*.815-(rows.length-1)*lh/2+(1-enter)*size*.45;
     let tx=W/2,ty=y0,act=null;
     x.save();x.textAlign='center';x.textBaseline='middle';
@@ -1752,7 +1753,8 @@ body.live.pin #np{display:block}
     if(!on){fade=0;return false;}
     const pin=document.body.classList.contains('pin'),play=clk.playing;
     fade=Math.min(1,fade+dt/1.4);t+=dt*(play?1:.25);spin+=dt*(play?.35:0);
-    const beat=Math.max(bass,play?.22+.18*Math.sin(t*2.1)*Math.sin(t*.53):.08);
+    const RS=CFG.ringSync,live=RS&&bAn&&play;if(live){bassNow(dt);t+=dt*(bass*2-.6);}
+    const beat=RS?(live?bass:.08):Math.max(bass,play?.22+.18*Math.sin(t*2.1)*Math.sin(t*.53):.08);
     const cx=W/2,cy=H*(pin?.39:.53),R0=pin?H*.205:H*.17;
     x.save();x.globalAlpha=fade;
     const g=x.createRadialGradient(cx,cy,R0*.6,cx,cy,R0*(2.6+beat*.5));g.addColorStop(0,rgba(.2+.12*beat));g.addColorStop(1,rgba(0));
@@ -1760,7 +1762,7 @@ body.live.pin #np{display:block}
     // ring of light
     x.lineCap='round';x.lineWidth=2*k;
     for(let i=0;i<(pin?0:96);i++){const a=i/96*6.2832+spin*.25,
-        v=.5+.25*Math.sin(a*3+t*1.7)+.25*Math.sin(a*7-t*2.3),len=(3+v*v*(14+40*beat))*k,r=R0*(pin?1.42:1.16);
+        v=!RS?.5+.25*Math.sin(a*3+t*1.7)+.25*Math.sin(a*7-t*2.3):live?Math.pow(bBuf[1+Math.floor(Math.pow(Math.abs(i/48-1),2)*110)]/255,1.6):.3,len=(3+v*v*(14+40*beat))*k,r=R0*(pin?1.42:1.16);
       x.strokeStyle=rgba(.18+.55*v);x.beginPath();x.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.lineTo(cx+Math.cos(a)*(r+len),cy+Math.sin(a)*(r+len));x.stroke();}
     // comets on tilted orbits
     for(let n=0;n<3;n++){const rx=R0*(2.1+n*.55),ry=R0*(.55+n*.16),tilt=-.35+n*.34,sp=(.75-n*.16)*(n%2?-1:1),
@@ -1885,6 +1887,61 @@ body.live.pin #np{display:block}
   $('tjp').onchange=e=>{CFG.jpSub=e.target.checked;applyCfg(1);};mark2();
   window.jpText={romaji,convert};
 }catch(e){console.warn('japanese',e);}})();
+</script>
+<script>
+// ---------- Extras: Arabic sync, music-driven rings, behind-the-scenes mode (all can be switched off) ----------
+var AR=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+function isAr(t){return CFG.arabic&&AR.test(t);}
+(function(){try{
+  for(const [k,v] of [['arabic',true],['ringSync',true],['show',false]])if(CFG[k]===undefined)CFG[k]=v;
+  // right-to-left word order
+  const _rows=lineRows;
+  lineRows=function(l,W,sz){const key=l.key,rows=_rows(l,W,sz);
+    if(l.key!==key||l.ar!==CFG.arabic){if(l.ar!==undefined||CFG.arabic)rows.forEach(r=>{const want=isAr(S.words[l.a].text);if(want!==!!r.rev){r.c.reverse();r.rev=want;}});l.ar=CFG.arabic;}
+    return rows;};
+  // Arabic timing: long vowels and shadda are held longer, and the line is spread over the whole sung part
+  const weight=w=>{const b=w.replace(/[\u064B-\u065F\u0670\u0640]/g,'');return 1+b.length*.5+(b.match(/[\u0627\u0648\u064A\u0649\u0622]/g)||[]).length*.8+(w.includes('\u0651')?.6:0);};
+  const _parse=parse;
+  parse=function(text){
+    const out=_parse(text);if(!CFG.arabic)return out;
+    for(let a=0,b;a<out.length;a=b){
+      for(b=a+1;b<out.length&&out[b].ln===out[a].ln;b++);
+      const line=out.slice(a,b);if(!line.some(w=>AR.test(w.text)))continue;
+      const start=line[0].time,next=b<out.length?out[b].time:start+8,wt=line.map(w=>weight(w.text)),tot=wt.reduce((p,q)=>p+q,0);
+      const sung=Math.min((next-start)*.92,tot*.3+.8,9);let acc=0;
+      line.forEach((w,i)=>{w.time=start+sung*acc/tot;w.d=sung*wt[i]/tot;acc+=wt[i];});
+      const last=line[line.length-1];last.lineEnd=Math.min(next,start+sung+1.5);last.d=Math.max(.25,last.lineEnd-last.time);
+    }
+    return out;};
+
+  // behind the scenes
+  const css=document.createElement('style');css.textContent='#bts{position:fixed;z-index:30;top:max(10px,env(safe-area-inset-top));bottom:10px;right:max(10px,env(safe-area-inset-right));width:min(46vw,420px);display:none;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(6,10,18,.86);border:1px solid rgba(255,255,255,.14);color:#dfe8f5;font:11px/1.45 ui-monospace,Menlo,monospace}#bts.on{display:flex}#bts b{font-size:13px}#bts .f{color:#7f8da3}#bts .f i{font-style:normal}#bts .f i.on{color:#7ef0b0}#bts pre{flex:1;min-height:0;overflow:hidden;margin:0;white-space:pre-wrap;word-break:break-word;color:#9fd0ff}#bts button{position:absolute;top:8px;right:8px;background:none;border:0;color:#fff;font-size:15px}';
+  document.head.appendChild(css);
+  const p=document.createElement('div');p.id='bts';
+  p.innerHTML='<button aria-label="Close">✕</button><div><b>How it works</b><br>Built by bazzi · @baeziix</div><div class="f"><i>1 Spotify: what is playing</i> → <i>2 Lyrics database</i> → <i>3 Time every word</i> → <i>4 Draw on canvas</i></div><div id="bv"></div><div id="bn"></div><pre id="bc"></pre>';
+  document.body.appendChild(p);
+  const $b=id=>p.querySelector(id),code=[['Timing each word',()=>_parse],['Listening to the bass',()=>bassNow],['Cleaning the song title for search',()=>clean],['Placing the stars',()=>pt]];
+  let n=-1,full='',chars=0,at=0;
+  setInterval(()=>{
+    p.classList.toggle('on',!!CFG.show&&liveMode);if(!CFG.show||!liveMode)return;
+    const now=Date.now();
+    if(now>at){n=(n+1)%code.length;at=now+9000;chars=0;full=String(code[n][1]()).slice(0,1400);$b('#bn').textContent='Real code from this app: '+code[n][0];}
+    chars+=24;$b('#bc').textContent=full.slice(0,chars);
+    const pos=position(),W=S.words;let cur=-1;while(cur+1<W.length&&W[cur+1].time<=pos)cur++;
+    $b('#bv').textContent='song: '+(S.track.title||'none')+' | time: '+Math.max(0,pos).toFixed(2)+'s | word: '+(cur>=0?W[cur].text:'-')+' | words timed: '+W.length+' | bass: '+(bAn?Math.round(bass*100)+'%':'mic off');
+    p.querySelectorAll('.f i').forEach((e,i)=>e.classList.toggle('on',[!!S.track.id,W.length>0,cur>=0,!!clk.playing][i]));
+  },100);
+
+  const sheet=document.querySelector('#set .sheet'),before=[...sheet.querySelectorAll('h3')].find(e=>e.textContent==='Account');
+  const add=el=>sheet.insertBefore(el,before),h=document.createElement('h3');h.textContent='Extras';add(h);
+  const tg=(key,label,extra)=>{const l=document.createElement('label');l.className='tg';l.textContent=label;const c=document.createElement('input');c.type='checkbox';c.checked=CFG[key];l.appendChild(c);add(l);
+    c.onchange=()=>{CFG[key]=c.checked;applyCfg(1);if(extra)extra(c.checked);};};
+  tg('arabic','Better Arabic sync (from the next song)',()=>{for(const k in LC)delete LC[k];});
+  tg('ringSync','Rings follow the music (needs microphone)',on=>{const m=$('tbass');if(on&&!bAn){m.checked=true;m.onchange({target:m});}});
+  tg('show','Behind-the-scenes mode');
+  p.querySelector('button').onclick=()=>{CFG.show=false;applyCfg(1);sheet.querySelectorAll('label.tg').forEach(l=>{if(l.textContent==='Behind-the-scenes mode')l.querySelector('input').checked=false;});};
+  p.addEventListener('pointerdown',e=>e.stopPropagation());
+}catch(e){console.warn('extras',e);}})();
 </script>
 </body>
 </html>
