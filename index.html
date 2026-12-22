@@ -1753,16 +1753,17 @@ body.live.pin #np{display:block}
     if(!on){fade=0;return false;}
     const pin=document.body.classList.contains('pin'),play=clk.playing;
     fade=Math.min(1,fade+dt/1.4);t+=dt*(play?1:.25);spin+=dt*(play?.35:0);
-    const RS=CFG.ringSync,live=RS&&bAn&&play;if(live){bassNow(dt);t+=dt*(bass*2-.6);}
-    const beat=RS?(live?bass:.08):Math.max(bass,play?.22+.18*Math.sin(t*2.1)*Math.sin(t*.53):.08);
-    const cx=W/2,cy=H*(pin?.39:.53),R0=pin?H*.205:H*.17;
+    const beat=Math.max(bass,play?.22+.18*Math.sin(t*2.1)*Math.sin(t*.53):.08);
+    if(CFG.ringSync&&bAn&&play)bassNow(dt);
+    const cx=W/2,cy=H*(pin?.39:.53),R0=Math.min(H,W*.56)*(pin?.205:.17);
     x.save();x.globalAlpha=fade;
     const g=x.createRadialGradient(cx,cy,R0*.6,cx,cy,R0*(2.6+beat*.5));g.addColorStop(0,rgba(.2+.12*beat));g.addColorStop(1,rgba(0));
     x.fillStyle=g;x.fillRect(0,0,W,H);
     // ring of light
     x.lineCap='round';x.lineWidth=2*k;
     for(let i=0;i<(pin?0:96);i++){const a=i/96*6.2832+spin*.25,
-        v=!RS?.5+.25*Math.sin(a*3+t*1.7)+.25*Math.sin(a*7-t*2.3):live?Math.pow(bBuf[1+Math.floor(Math.pow(Math.abs(i/48-1),2)*110)]/255,1.6):.3,len=(3+v*v*(14+40*beat))*k,r=R0*(pin?1.42:1.16);
+        v=.5+.25*Math.sin(a*3+t*1.7)+.25*Math.sin(a*7-t*2.3),
+        len=(3+v*v*(14+40*beat))*k,r=R0*(pin?1.42:1.16);
       x.strokeStyle=rgba(.18+.55*v);x.beginPath();x.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.lineTo(cx+Math.cos(a)*(r+len),cy+Math.sin(a)*(r+len));x.stroke();}
     // comets on tilted orbits
     for(let n=0;n<3;n++){const rx=R0*(2.1+n*.55),ry=R0*(.55+n*.16),tilt=-.35+n*.34,sp=(.75-n*.16)*(n%2?-1:1),
@@ -1963,7 +1964,7 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
   const tg=(key,label,extra)=>{const l=document.createElement('label');l.className='tg';l.textContent=label;const c=document.createElement('input');c.type='checkbox';c.checked=CFG[key];l.appendChild(c);add(l);
     c.onchange=()=>{CFG[key]=c.checked;applyCfg(1);if(extra)extra(c.checked);};};
   tg('arabic','Better Arabic sync (from the next song)',()=>{for(const k in LC)delete LC[k];});
-  tg('ringSync','Rings follow the music (needs microphone)',on=>{const m=$('tbass');if(on&&!bAn){m.checked=true;m.onchange({target:m});}});
+  tg('ringSync','Rings pulse with bass (uses microphone)',on=>{const m=$('tbass');if(on&&!bAn){m.checked=true;m.onchange({target:m});}});
   tg('show','Behind-the-scenes mode',on=>{if(on)openSet(false);});
   p.querySelector('button').onclick=()=>{CFG.show=false;applyCfg(1);sheet.querySelectorAll('label.tg').forEach(l=>{if(l.textContent==='Behind-the-scenes mode')l.querySelector('input').checked=false;});};
   p.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -1973,7 +1974,7 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
 // ---------- Screen fit: corner roundness of the glow rim, and full screen on Android ----------
 (function(){try{
   const A=/Android/i.test(navigator.userAgent),E=document.documentElement;
-  if(CFG.corner===undefined)CFG.corner=A?24:55;if(CFG.full===undefined)CFG.full=A;
+  if(!CFG.cornerV2){CFG.corner=18;CFG.cornerV2=1;}if(CFG.full===undefined)CFG.full=A;
   const st=document.createElement('style');document.head.appendChild(st);
   const fit=()=>st.textContent='#edge{border-radius:'+(+CFG.corner)+'px!important}';fit();
   document.addEventListener('click',e=>{if(CFG.full&&!document.fullscreenElement&&E.requestFullscreen&&!e.target.closest('input'))E.requestFullscreen({navigationUI:'hide'}).catch(()=>{});});
@@ -1984,6 +1985,19 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
   const c=row('tg','Full screen (hides phone bars)',document.createElement('input'));c.type='checkbox';c.checked=CFG.full;
   c.onchange=()=>{CFG.full=c.checked;applyCfg(1);if(c.checked){if(E.requestFullscreen)E.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();};
 }catch(e){console.warn('fit',e);}})();
+</script>
+<script>
+// ---------- Admin only: the runtime panel is hidden unless this device was unlocked ----------
+(async function(){try{
+  const HASH='7a30007d445ac67db8e1cf38462e68734ea5221f88aae3367da877153bd8c469',want=CFG.show;CFG.show=false;
+  const lbl=[...document.querySelectorAll('#set label.tg')].find(l=>l.textContent==='Behind-the-scenes mode');if(!lbl)return;
+  lbl.style.display='none';
+  const q=new URL(location.href),k=q.searchParams.get('admin');
+  if(k!==null){if(k==='off')delete localStorage.adm;else localStorage.adm=k;q.searchParams.delete('admin');history.replaceState(null,'',q.pathname+q.search+q.hash);}
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(localStorage.adm||''));
+  if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HASH)return;
+  lbl.style.display='';CFG.show=want;lbl.querySelector('input').checked=want;
+}catch(e){CFG.show=false;console.warn('admin',e);}})();
 </script>
 </body>
 </html>
