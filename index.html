@@ -1992,6 +1992,10 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
   const HASH='7a30007d445ac67db8e1cf38462e68734ea5221f88aae3367da877153bd8c469',want=CFG.show;CFG.show=false;
   const lbl=[...document.querySelectorAll('#set label.tg')].find(l=>l.textContent==='Behind-the-scenes mode');if(!lbl)return;
   lbl.style.display='none';
+  let n=0,t=0;   // tap "Made by bazzi" 5 times to type the key
+  document.querySelector('#set').addEventListener('click',e=>{if(e.target.closest('a')||!e.target.textContent.trim().startsWith('Made by'))return;
+    const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n<5)return;n=0;
+    const v=prompt('Admin key');if(v){localStorage.adm=v.trim().toLowerCase();location.reload();}});
   const q=new URL(location.href),k=q.searchParams.get('admin');
   if(k!==null){if(k==='off')delete localStorage.adm;else localStorage.adm=k;q.searchParams.delete('admin');history.replaceState(null,'',q.pathname+q.search+q.hash);}
   const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(localStorage.adm||''));
