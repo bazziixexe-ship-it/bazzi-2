@@ -1916,39 +1916,43 @@ function isAr(t){return CFG.arabic&&AR.test(t);}
 
   // runtime console
   const css=document.createElement('style');css.textContent=`
-#bts{position:fixed;z-index:30;inset:0 0 0 50%;display:none;flex-direction:column;background:#05080d;border-left:1px solid #1d2a3a;color:#aebdd0;font:10px/1.55 ui-monospace,Menlo,monospace;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
-#bts.on{display:flex}#bts header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #1d2a3a;color:#e8f0fa}
-#bts header span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px}
-#bts button{background:none;border:0;color:#7f8da3;font-size:14px}
-#bm{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#1d2a3a;border-bottom:1px solid #1d2a3a}
-#bm div{background:#05080d;padding:6px 12px;color:#5d6d84}#bm b{display:block;color:#e8f0fa;font-size:14px;font-weight:600}
-#bw{display:block;width:100%;height:42px;border-bottom:1px solid #1d2a3a}
-#bl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 12px}
-#bl p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}#bl i{font-style:normal;color:#44546b}#bl u{text-decoration:none;display:inline-block;width:5.5ch}
-.net u{color:#60a5fa}.syn u{color:#4ade80}.aud u{color:#f59e0b}.gpu u{color:#c084fc}
-body.bts #cover,body.bts #gl,body.bts #c{transform:scale(.5);transform-origin:left center}`;
+html.bts{background:#000;overflow:hidden}
+html.bts body{position:fixed!important;left:8px!important;top:21vh!important;width:100vw!important;height:100vh!important;margin:0!important;transform:scale(.58)!important;transform-origin:0 0!important;overflow:hidden!important;border-radius:28px;box-shadow:0 0 0 2px #243247}
+#bts{position:fixed;z-index:99;top:0;bottom:0;right:0;left:calc(58vw + 16px);display:none;flex-direction:column;gap:6px;box-sizing:border-box;padding:8px max(10px,env(safe-area-inset-right)) 8px 8px;color:#aebdd0;font:9px/1.6 ui-monospace,Menlo,monospace;text-align:left}
+#bts.on{display:flex}
+#bts header{display:flex;justify-content:space-between;align-items:center;color:#f1f6fd;font-size:11px}
+#bts header span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:6px}
+#bts header small{margin-left:auto;margin-right:6px;padding:2px 6px;border:1px solid #2b3b55;border-radius:20px;color:#8fb4ff;font-size:8px}
+#bts button{background:none;border:0;color:#7f8da3;font-size:14px;padding:0}
+#bm{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#bm div,#bts canvas,#bl{background:#0a0f18;border:1px solid #182437;border-radius:8px}
+#bm div{padding:4px 7px;color:#5d6d84}#bm b{display:block;color:#f1f6fd;font-size:12px}
+#bts canvas{position:static!important;display:block;width:100%!important;height:34px!important;flex:none}
+#bl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:5px 8px}
+#bl p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}#bl i{font-style:normal;color:#44546b}#bl u{text-decoration:none;display:inline-block;width:5ch}
+.net u{color:#60a5fa}.syn u{color:#4ade80}.aud u{color:#f59e0b}.gpu u{color:#c084fc}`;
   document.head.appendChild(css);
   const p=document.createElement('div');p.id='bts';
-  p.innerHTML='<header><span>nightstar@runtime ~ tail -f</span><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>tokens<b id="m3">0</b></div><div>bass<b id="m4">–</b></div></div><canvas id="bw" width="400" height="42"></canvas><div id="bl"></div>';
-  document.body.appendChild(p);
-  const $b=id=>p.querySelector(id),box=$b('#bl'),g=$b('#bw').getContext('2d');
+  p.innerHTML='<header><span>nightstar@runtime</span><small>ADMIN @bazzix</small><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>ping<b id="m3">–</b></div><div>bass<b id="m4">–</b></div></div><canvas id="bgr" width="400" height="42"></canvas><div id="bl"></div>';
+  document.documentElement.appendChild(p);
+  const $b=id=>p.querySelector(id),box=$b('#bl'),g=$b('#bgr').getContext('2d');
   const log=(tag,cls,msg)=>{const r=document.createElement('p');r.className=cls;const t=document.createElement('i');t.textContent=(performance.now()/1000).toFixed(3)+' ';const u=document.createElement('u');u.textContent=tag;r.append(t,u,msg);box.appendChild(r);while(box.children.length>40)box.firstChild.remove();};
   // real network calls (host and path only, never query strings or tokens)
   const _f=window.fetch;
-  window.fetch=async function(u,o){const t0=performance.now();let tail='';try{const q=new URL(u&&u.url||u,location.href);tail=((o&&o.method)||'GET')+' '+q.host+q.pathname;}catch(e){}
-    try{const r=await _f.call(window,u,o);if(CFG.show)log('net','net',r.status+' '+Math.round(performance.now()-t0)+'ms '+tail);return r;}
+  window.fetch=async function(u,o){const t0=performance.now();let tail='';try{const q=new URL(u&&u.url||u,location.href);tail=((o&&o.method)||'GET')+' '+q.host.split('.').slice(-2,-1)[0]+':'+q.pathname.replace(/^\/(v1|api)/,'').replace('/me/player/currently-playing','/now-playing');}catch(e){}
+    try{const r=await _f.call(window,u,o);if(CFG.show){$b('#m3').textContent=Math.round(performance.now()-t0)+'ms';}if(CFG.show)log('net','net',r.status+' '+Math.round(performance.now()-t0)+'ms '+tail);return r;}
     catch(e){if(CFG.show)log('net','net','ERR '+tail);throw e;}};
   let frames=0,last=performance.now(),lc=-1,lw=null,tid=null,tick=0;const hist=[];
   (function count(){frames++;requestAnimationFrame(count);})();
   setInterval(()=>{
-    const on=!!CFG.show&&liveMode;p.classList.toggle('on',on);document.body.classList.toggle('bts',on);if(!on){frames=0;last=performance.now();return;}
+    const on=!!CFG.show&&liveMode;p.classList.toggle('on',on);document.documentElement.classList.toggle('bts',on);if(!on){frames=0;last=performance.now();return;}
     const now=performance.now(),W=S.words,pos=position();let c=-1;while(c+1<W.length&&W[c+1].time<=pos)c++;
     if(S.track.id!==tid){tid=S.track.id;if(tid)log('syn','syn','track.load id='+String(tid).slice(0,10)+' dur='+(S.track.dur||0).toFixed(1)+'s');}
-    if(W!==lw){lw=W;lc=-1;if(W.length)log('syn','syn','timeline.build tokens='+W.length+' mode='+(W[0].exact?'word':'line→interp'));}
-    if(c!==lc&&c>=0){const w=W[c];log('syn','syn','tok['+c+'] t='+w.time.toFixed(2)+' Δ='+Math.round((pos-w.time)*1000)+'ms dur='+Math.round(w.d*1000)+'ms '+(AR.test(w.text)?'rtl':'ltr')+' \u2068'+w.text+'\u2069');lc=c;}
+    if(W!==lw){lw=W;lc=-1;if(W.length)log('syn','syn','timeline.build words='+W.length+' mode='+(W[0].exact?'word':'line→interp'));}
+    if(c!==lc&&c>=0){const w=W[c];log('syn','syn','word['+c+'] t='+w.time.toFixed(2)+' Δ='+Math.round((pos-w.time)*1000)+'ms dur='+Math.round(w.d*1000)+'ms '+(AR.test(w.text)?'rtl':'ltr')+' \u2068'+w.text+'\u2069');lc=c;}
     const lv=bAn?bass:0;hist.push(lv);if(hist.length>80)hist.shift();
     g.clearRect(0,0,400,42);g.fillStyle='#f59e0b';hist.forEach((v,i)=>g.fillRect(i*5,41-v*38,3,1+v*38));
-    $b('#m2').textContent=Math.max(0,pos).toFixed(2);$b('#m3').textContent=W.length;$b('#m4').textContent=bAn?Math.round(bass*100)+'%':'off';
+    $b('#m2').textContent=Math.max(0,pos).toFixed(2);$b('#m4').textContent=bAn?Math.round(bass*100)+'%':'off';
     if(now-last>=1000){const fps=Math.round(frames*1000/(now-last));$b('#m1').textContent=fps;frames=0;last=now;
       if(++tick%3===0){log('gpu','gpu','frame='+(1000/Math.max(1,fps)).toFixed(1)+'ms canvas='+cv.width+'x'+cv.height+' dpr='+(devicePixelRatio||1));
         log('aud','aud',bAn?'fft=2048 sr='+mic.ac.sampleRate+' peak='+bPk.toFixed(2):'input=none (mic off)');}}
@@ -1964,6 +1968,22 @@ body.bts #cover,body.bts #gl,body.bts #c{transform:scale(.5);transform-origin:le
   p.querySelector('button').onclick=()=>{CFG.show=false;applyCfg(1);sheet.querySelectorAll('label.tg').forEach(l=>{if(l.textContent==='Behind-the-scenes mode')l.querySelector('input').checked=false;});};
   p.addEventListener('pointerdown',e=>e.stopPropagation());
 }catch(e){console.warn('extras',e);}})();
+</script>
+<script>
+// ---------- Screen fit: corner roundness of the glow rim, and full screen on Android ----------
+(function(){try{
+  const A=/Android/i.test(navigator.userAgent),E=document.documentElement;
+  if(CFG.corner===undefined)CFG.corner=A?24:55;if(CFG.full===undefined)CFG.full=A;
+  const st=document.createElement('style');document.head.appendChild(st);
+  const fit=()=>st.textContent='#edge{border-radius:'+(+CFG.corner)+'px!important}';fit();
+  document.addEventListener('click',e=>{if(CFG.full&&!document.fullscreenElement&&E.requestFullscreen&&!e.target.closest('input'))E.requestFullscreen({navigationUI:'hide'}).catch(()=>{});});
+  const sheet=document.querySelector('#set .sheet'),before=[...sheet.querySelectorAll('h3')].find(e=>e.textContent==='Account');
+  const row=(cls,text,input)=>{const l=document.createElement('label');l.className=cls;l.textContent=text;l.appendChild(input);sheet.insertBefore(l,before);return input;};
+  const r=row('step','Screen corners ',document.createElement('input'));r.type='range';r.min=0;r.max=80;r.value=CFG.corner;
+  r.oninput=()=>{CFG.corner=+r.value;fit();applyCfg(1);};
+  const c=row('tg','Full screen (hides phone bars)',document.createElement('input'));c.type='checkbox';c.checked=CFG.full;
+  c.onchange=()=>{CFG.full=c.checked;applyCfg(1);if(c.checked){if(E.requestFullscreen)E.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();};
+}catch(e){console.warn('fit',e);}})();
 </script>
 </body>
 </html>
