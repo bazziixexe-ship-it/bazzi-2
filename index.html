@@ -238,19 +238,23 @@ body.cs-liquid #time{font-weight:800;letter-spacing:-.02em;background:linear-gra
 </div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Settings"><div class="sheet">
   <div class="sh-h"><h2>Settings</h2><button id="setx" aria-label="Close">✕</button></div>
-  <div id="covsec"><h3>Cover</h3><div class="seg" id="cm"><button data-v="whole">Full cover</button><button data-v="fill">Fill</button><button data-v="ambient">Ambient</button></div>
-  <div class="cvs"><label>Zoom<input type="range" id="cz" min="1" max="3" step="0.01"></label><label>Left / right<input type="range" id="cgx" min="-0.5" max="0.5" step="0.01"></label><label>Up / down<input type="range" id="cgy" min="-0.6" max="0.3" step="0.01"></label><button id="cvreset">Reset cover</button></div></div>
+  <h3>Cover</h3>
+  <div class="step">Position <input type="range" id="cpr" min="-100" max="100" step="5" value="0"></div>
+  <div class="seg" id="cps" style="margin-top:8px"><button data-v="1">Top</button><button data-v="0">Middle</button><button data-v="-1">Bottom</button></div>
+  <div class="step" style="margin-top:8px">Zoom <input type="range" id="czr" min="100" max="200" step="5" value="100"> <span id="czv">100%</span></div>
+  <label class="tg">Mini cover thumbnail<input type="checkbox" id="tmini"></label>
+  <div id="covend"></div>
   <h3>Lyric font</h3><div class="chips" id="fonts"></div>
   <h3>Lyric size</h3><div class="seg" id="sz"><button data-v="0.85">Small</button><button data-v="1">Medium</button><button data-v="1.2">Large</button></div>
   <h3>Background effects</h3><div class="seg" id="fxs"><button data-v="1">On</button><button data-v="0">Off</button></div>
   <h3>Lyric style</h3><div class="seg" id="ls"><button data-v="stars">Stars</button><button data-v="lines">Lines (Spotify style)</button></div>
   <h3>Lyric effects</h3><div class="seg" id="lfx"><button data-v="0">Off</button><button data-v="1">Soft</button><button data-v="2">Full</button></div>
-    <h3>Display</h3>
+  <h3>Background</h3><div class="seg" id="cm"><button data-v="whole">Whole cover</button><button data-v="fill">Fill screen</button><button data-v="ambient">Ambient colour</button></div>
+  <h3>Display</h3>
   
   <label class="tg">Clock<input type="checkbox" id="tclk"></label>
   <label class="tg">Glowing screen rim<input type="checkbox" id="tglow"></label>
   <label class="tg">React to bass (uses microphone)<input type="checkbox" id="tbass"></label>
-    <h3>Star marker</h3><div class="chips" id="mks"><button data-v="star">Star</button><button data-v="cross">Crosshair</button><button data-v="ring">Ring</button><button data-v="comet">Comet</button><button data-v="diamond">Diamond</button></div>
   <h3>Lyric colour</h3><div class="chips" id="lcs"></div><div class="step" style="margin-top:8px">Custom colour <input type="color" id="lcp" value="#ffffff" style="width:46px;height:34px;border:0;background:none;padding:0"></div>
   <h3>Colour theme</h3><div class="chips" id="thm"><button data-v="cover">From cover</button><button data-v="warm">Warm</button><button data-v="ice">Ice</button><button data-v="rose">Rose</button><button data-v="mint">Mint</button><button data-v="gold">Gold</button><button data-v="white">White</button></div>
   <h3>Clock</h3><div class="seg" id="cst"><button data-v="glass">Frosted</button><button data-v="liquid">Liquid Glass</button><button data-v="sans">Thin</button><button data-v="bold">Bold</button><button data-v="mono">Digital</button></div>
@@ -265,9 +269,6 @@ body.cs-liquid #time{font-weight:800;letter-spacing:-.02em;background:linear-gra
   <h3>Rim glow strength</h3><div class="seg" id="rim"><button data-v="0.6">Soft</button><button data-v="1">Normal</button><button data-v="1.5">Bright</button></div>
   <h3>Bass boost</h3><div class="seg" id="bbs"><button data-v="0">Off</button><button data-v="1">Light</button><button data-v="2">Strong</button><button data-v="3">Insane</button></div>
   <div style="font-size:12px;opacity:.55;margin-top:8px">The screen punches, shakes and flashes on every kick. It listens through the microphone and only changes the visuals, not the sound.</div>
-  
-  <div class="hint">Drag the screen to move the cover, pinch to zoom, double-tap to reset.</div>
-  <label class="tg">Mini cover thumbnail<input type="checkbox" id="tmini"></label>
   <h3>Recording</h3>
   <label class="tg">Cinematic letterbox bars<input type="checkbox" id="tbars"></label>
   <label class="tg">Recording mode (hides all buttons, double-tap to bring them back)<input type="checkbox" id="trec"></label>
@@ -501,10 +502,10 @@ vec3 tx(vec2 t,float b){
 }
 vec3 cov(vec2 uv,float bias){
   vec2 t=uv-.5;
-  vec2 tc=t;if(asp>1.)tc.y/=asp;else tc.x*=asp;
-  tc.y+=asp>1.?.5-.5/asp:0.;                              // fill: show the TOP of the cover
+  vec2 tc=t;if(asp>1.)tc.y/=asp;else tc.x*=asp;          // fill: crop to a band of the cover
+  tc.y+=uPan.y*(asp>1.?.5-.5/asp:0.);                     // Cover position setting: 1 = top, 0 = middle, -1 = bottom
   vec2 tf=asp>1.?t*vec2(asp,1.):t*vec2(1.,1./asp);        // fit: whole square, fitted to the short side
-  t=(mix(tc,tf,uFit)+uPan.xy)/((mix(1.04,1.,uFit)+uIntro*.22-uBass*.045+.02*sin(uT*.17))*uPan.z)+.5;
+  t=mix(tc,tf,uFit)/((mix(1.04,1.,uFit)+uIntro*.22-uBass*.045+.02*sin(uT*.17))*uPan.z)+.5;
   float o=max(abs(t.x-.5),abs(t.y-.5))-.5;                // >0 = outside the square
   vec2 tcl=clamp(t,0.,1.);
   vec3 a=tx(tcl,bias);
@@ -674,7 +675,7 @@ function drawGL(now,W,H,d,dt){
   const ma=eIO(mixv),acc=themed([0,1,2].map(i=>lerp(accA[i],accB[i],ma)));
   gl.uniform3f(U.uAcc,acc[0],acc[1],acc[2]);setGlow(acc);
   const intro=1-eOut(clamp((now-introT0)/2400,0,1)), tm=now/1000;
-  gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uT,tm);gl.uniform1f(U.uMix,eIO(mixv));gl.uniform1f(U.uIntro,intro);const bs=bassNow(dt);const hb=CFG.ver==='v1'||CFG.bass;gl.uniform1f(U.uPulse,hb?Math.max(pulse,bs*.8):0);gl.uniform1f(U.uBass,hb?bs:0);gl.uniform1f(U.uBri,CFG.bri||1);gl.uniform1f(U.uBub,CFG.bub===undefined?1:CFG.bub);{const as=w/h,ft=eIO(clamp(fitv,0,1)),gx=CFG.gx||0,gy=CFG.gy||0;gl.uniform3f(U.uPan,lerp(-gx,-gx*as,ft),lerp(gy/as,gy,ft),CFG.cz||1);}$('edge').style.filter='brightness('+(CFG.rim*(1+(hb?bs*.8:0))).toFixed(2)+')';
+  gl.uniform2f(U.uRes,w,h);gl.uniform1f(U.uT,tm);gl.uniform1f(U.uMix,eIO(mixv));gl.uniform1f(U.uIntro,intro);const bs=bassNow(dt);const hb=CFG.ver==='v1'||CFG.bass;gl.uniform1f(U.uPulse,hb?Math.max(pulse,bs*.8):0);gl.uniform1f(U.uBass,hb?bs:0);gl.uniform1f(U.uBri,CFG.bri||1);gl.uniform1f(U.uBub,CFG.bub===undefined?1:CFG.bub);gl.uniform3f(U.uPan,0,CFG.cpos||0,CFG.cz||1);$('edge').style.filter='brightness('+(CFG.rim*(1+(hb?bs*.8:0))).toFixed(2)+')';
   const arr=new Float32Array(24);
   for(let i=rips.length-1;i>=0;i--)if((now-rips[i].t0)/1000>2.4)rips.splice(i,1);
   rips.slice(-6).forEach((r,i)=>{arr[i*4]=r.x;arr[i*4+1]=r.y;arr[i*4+2]=(now-r.t0)/1000;arr[i*4+3]=r.a;});
@@ -877,7 +878,7 @@ function draw(){
   const fade=gap>7?Math.max(0,1-Math.max(0,age-3.5)/1.5):1;
   if(fade<=0)return;
   const V={W,H,k,pos,d},g0=w.gs;
-  if(g0>0){const fa=1-(pos-words[g0].time)/.3;if(fa>0)drawGroup(V,words[g0-1].gs,g0-1,fa*.3*fade,false);}
+  if(g0>0){const fa=1-(pos-words[g0].time)/1.1;if(fa>0)drawGroup(V,words[g0-1].gs,g0-1,fa*.8*fade,false);}
   drawGroup(V,g0,cur,fade,true);
   
 }
@@ -1034,9 +1035,9 @@ function updateBar(){
 let ctlT=0;
 function showCtl(on){const c=$('ctl');c.classList.toggle('show',on);clearTimeout(ctlT);if(on)ctlT=setTimeout(()=>{if(dragFrac===null)c.classList.remove('show');},6500);}
 const bump=()=>{if($('ctl').classList.contains('show'))showCtl(true);};
-document.addEventListener('pointerup',e=>{
+document.addEventListener('pointerdown',e=>{
   if(!liveMode||$('sp').classList.contains('open')||document.body.classList.contains('rec'))return;
-  if(e.target.closest('#ctl,#row,#set,#mini')||window.__dragged)return;
+  if(e.target.closest('#ctl,#row,#set'))return;
   showCtl(!$('ctl').classList.contains('show'));
 });
 $('bplay').onclick=async()=>{
@@ -1212,26 +1213,18 @@ body.ver-v2 #card.show{animation:cardIn2 3.4s ease both}
 #aur{position:fixed;inset:-10%;pointer-events:none;display:none;mix-blend-mode:screen;background:radial-gradient(45% 40% at 28% 38%,rgba(var(--g),.20),transparent 70%),radial-gradient(40% 38% at 74% 64%,rgba(var(--ac,255,255,255),.15),transparent 70%);animation:aur 22s ease-in-out infinite alternate}
 @keyframes aur{0%{transform:translate3d(-3%,-2%,0) scale(1)}100%{transform:translate3d(4%,3%,0) scale(1.12)}}
 body.live.ver-v2 #aur{display:block}
+#tl{display:none!important}#row{justify-content:flex-end!important}
 #btns{display:grid!important;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
-#btns #bsearch{justify-self:start}
+#btns #bsearch{position:static!important;justify-self:start}
 #tport{display:flex;align-items:center;gap:16px}
 #nudges{display:flex;justify-content:flex-end;gap:6px}
 #nudges button,#nudges #bsync{position:static!important;font:600 11px system-ui,sans-serif!important;padding:6px 9px!important;border:1px solid rgba(255,255,255,.35)!important;border-radius:999px!important;line-height:1!important;white-space:nowrap}
 @media(max-width:480px){#nudges button,#nudges #bsync{font-size:10px!important;padding:5px 7px!important}#tport{gap:8px}}
-.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
-.tpl{border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.12);background:#0c0c10;cursor:pointer;display:flex;flex-direction:column}
-.tpl.on{border-color:#fff}
-.tpl canvas{width:100%;height:auto;display:block}
-.tpl b{font:700 12px system-ui,sans-serif;padding:6px 8px 0}.tpl span{font:500 10px system-ui,sans-serif;opacity:.55;padding:0 8px 7px}
-.hint{font-size:12px;opacity:.55;margin-top:8px}
+#cpr,#czr{width:55%;vertical-align:middle}
 #mini{position:fixed;z-index:6;left:50%;top:38%;width:min(34vh,240px);aspect-ratio:1;border-radius:22px;background-size:cover;background-position:center;box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;display:none;transition:left 1.2s cubic-bezier(.22,1,.36,1),top 1.2s cubic-bezier(.22,1,.36,1),width 1.2s cubic-bezier(.22,1,.36,1),border-radius 1.2s,transform 1.2s cubic-bezier(.22,1,.36,1),opacity .8s}
 body.live #mini{display:block}
 #mini.big{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #mini.small{opacity:1;left:calc(100% - 104px - env(safe-area-inset-right,0px));top:calc(100% - 44px - env(safe-area-inset-bottom,0px));width:42px;border-radius:11px;transform:translate(-50%,-50%) rotate(-6deg);box-shadow:0 6px 22px rgba(0,0,0,.55);pointer-events:auto}
-#bq{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;background:radial-gradient(ellipse at 50% 70%,rgba(255,150,40,.16),rgba(0,0,0,0) 65%)}
-body.live.bq #bq{display:block}
-body.bq #cover,body.bq #gl,body.bq #aur,body.bq #vig,body.bq #bflash{display:none!important}
-body.nofx #cover{object-position:50% 0%}
 </style>
 <script>
 (function(){try{
@@ -1332,11 +1325,9 @@ body.nofx #cover{object-position:50% 0%}
     x.fillStyle='rgb('+WH+')';x.strokeStyle='rgba('+WH+',.8)';x.lineWidth=1;
     if(CFG.lfx>=2&&age<.7)for(let n=0;n<7;n++){const an=R(b*7+n)*6.2832,rr=(16+34*eOut(age/.7))*k;x.fillStyle='rgba('+WH+','+(.9*(1-age/.7))+')';x.beginPath();x.arc(head.x+Math.cos(an)*rr,head.y+Math.sin(an)*rr,1.6*k,0,6.2832);x.fill();}
     x.fillStyle='rgb('+WH+')';x.save();if(CFG.lfx>=1){x.shadowColor='rgb('+WH+')';x.shadowBlur=12*k*V.d;}
-    star(head,12*k*sc);x.fill();x.beginPath();x.arc(head.x,head.y,17*k*(.9+.1*sp),0,6.2832);x.stroke();marker(head,from,k,pos);
+    star(head,12*k*sc);x.fill();x.beginPath();x.arc(head.x,head.y,17*k*(.9+.1*sp),0,6.2832);x.stroke();
     const bs=bigSz(w,k,W);
-    const wy=Math.min(head.y+28*k+bs*.5,H-LB-bs*.5),bl=clamp(age/.45,0,1)*(1-clamp((age-.6)/1.8,0,1)),bg=x.createRadialGradient(head.x,wy,0,head.x,wy,bs*2.2);
-    bg.addColorStop(0,'rgba('+WH+','+(.22*bl)+')');bg.addColorStop(1,'rgba('+WH+',0)');x.fillStyle=bg;x.fillRect(head.x-bs*2.4,wy-bs*2.4,bs*4.8,bs*4.8);x.fillStyle='rgb('+WH+')';
-    letters(w.text,head.x,wy,bs,age,W);
+    letters(w.text,head.x,Math.min(head.y+28*k+bs*.5,H-LB-bs*.5),bs,age,W);
     x.restore();x.globalAlpha=1;
   };
 
@@ -1371,61 +1362,6 @@ body.nofx #cover{object-position:50% 0%}
     x.globalAlpha=1;
   };
 
-  // ---- star markers ----
-  function marker(h,fr,k,pos){
-    const m=CFG.mk||'star';if(m==='star')return;
-    x.save();x.strokeStyle='rgba('+WH+',.7)';x.lineWidth=.9;
-    if(m==='cross'){
-      const L=(38+6*Math.sin(pos*3))*k,g=10*k;x.beginPath();x.moveTo(h.x-L,h.y);x.lineTo(h.x-g,h.y);x.moveTo(h.x+g,h.y);x.lineTo(h.x+L,h.y);x.moveTo(h.x,h.y-L);x.lineTo(h.x,h.y-g);x.moveTo(h.x,h.y+g);x.lineTo(h.x,h.y+L);x.stroke();
-      const r=27*k,c=7*k;x.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{x.moveTo(h.x+a*r,h.y+b*(r-c));x.lineTo(h.x+a*r,h.y+b*r);x.lineTo(h.x+a*(r-c),h.y+b*r);});x.stroke();
-    }else if(m==='ring'){
-      x.setLineDash([3*k,6*k]);x.lineDashOffset=-pos*18;x.beginPath();x.arc(h.x,h.y,28*k,0,6.2832);x.stroke();x.setLineDash([]);
-      x.globalAlpha*=.5;x.beginPath();x.arc(h.x,h.y,(37+4*Math.sin(pos*2))*k,0,6.2832);x.stroke();
-    }else if(m==='diamond'){
-      x.translate(h.x,h.y);x.rotate(pos*.6);const r=24*k;x.strokeRect(-r/2,-r/2,r,r);x.rotate(.785);x.globalAlpha*=.5;x.strokeRect(-r*.62,-r*.62,r*1.24,r*1.24);
-    }else if(m==='comet'&&fr){
-      const g=x.createLinearGradient(h.x,h.y,fr.x,fr.y);g.addColorStop(0,'rgba('+WH+',.85)');g.addColorStop(.4,'rgba('+WH+',0)');
-      x.strokeStyle=g;x.lineWidth=5*k;x.lineCap='round';x.beginPath();x.moveTo(h.x,h.y);x.lineTo(fr.x,fr.y);x.stroke();
-    }
-    x.restore();
-  }
-  // ---- Cinema / Wave / Neon: new line templates ----
-  const tplLines=function(W,H,k,pos,cur,dt,now){
-    if(S.lw!==S.words)buildLines();
-    ambient(W,H);const dp=Math.min(devicePixelRatio||1,2.5),L=S.lines,ws=S.words,T=CFG.tpl,cin=T==='cinema';if(!L||!L.length)return;
-    const ci=cur>=0?ws[cur].li:-1,tgt=Math.max(0,ci),sz=Math.round(clamp((cin?36:25)*k*CFG.size,16,cin?68:42)),lh=sz*1.28,gap=sz*(cin?.9:.65);
-    const hh=i=>i<0||i>=L.length?lh+gap:lineRows(L[i],W,sz).length*lh+gap;
-    if(S.sc===undefined){S.sc=tgt;S.v=0;}
-    S.v=(S.v||0)+((tgt-S.sc)*170-(S.v||0)*19)*dt;S.sc=clamp(S.sc+S.v*dt,0,L.length-1);
-    const f=Math.floor(S.sc),fr=S.sc-f,yF=H*.46-lerp(hh(f)/2,hh(f)+hh(f+1)/2,fr);
-    const rel=i=>{let y=0;if(i>f)for(let j=f;j<i;j++)y+=hh(j);else for(let j=f-1;j>=i;j--)y-=hh(j);return y;};
-    x.textAlign='left';x.textBaseline='middle';
-    for(let i=Math.max(0,f-(cin?1:3));i<=Math.min(L.length-1,f+(cin?1:5));i++){
-      const l=L[i],rows=lineRows(l,W,sz),hg=rows.length*lh,y0=yF+rel(i);
-      l.act+=((i===ci?1:0)-l.act)*(1-Math.exp(-dt*9));
-      const al=lerp(cin?clamp(.2-.08*Math.abs(i-S.sc),0,.2):clamp(.5-.11*Math.abs(i-S.sc),.1,.5),1,l.act),act=i===ci;
-      x.save();x.translate(W/2,y0+hg/2);const sc=1+(cin?.03:.06)*l.act;x.scale(sc,sc);
-      let rw=0;
-      rows.forEach((r,n)=>{let px=-r.w/2;const y=-hg/2+n*lh+lh/2;rw=Math.max(rw,r.w);
-        for(const o of r.c){
-          const w=ws[o.i],p=i<ci?1:act?eIO(clamp((pos-w.time)/Math.max(.15,Math.min(w.d*.9,1.1)),0,1)):0;
-          let dy=0;x.font='700 '+sz+'px '+FONT;x.fillStyle='rgb('+WH+')';
-          if(T==='wave')dy=Math.sin(now/420+o.i*.65)*sz*(act?.09:.04)-(act&&p>0&&p<1?sz*.16*Math.sin(p*3.1416):0);
-          if(cin&&act){dy=(1-p)*sz*.3;x.globalAlpha=.18+.82*p;}
-          else if(act&&p>0&&p<1){
-            const ft=.3,s0=clamp(p*(1+ft)-ft,0,1),s1=clamp(p*(1+ft),0,1),g=x.createLinearGradient(px,0,px+o.w,0);
-            g.addColorStop(0,'rgba('+WH+',1)');g.addColorStop(s0,'rgba('+WH+',1)');g.addColorStop(s1,'rgba('+WH+',.38)');g.addColorStop(1,'rgba('+WH+',.38)');x.fillStyle=g;x.globalAlpha=1;
-          }else x.globalAlpha=act?(p>=1?1:.38):al;
-          if(act&&CFG.lfx>=1&&(T==='neon'?p>0:p>0&&p<1)){x.shadowColor='rgb('+WH+')';x.shadowBlur=sz*(T==='neon'?.8:.5)*dp;}
-          x.fillText(w.text,px,y+dy);x.shadowBlur=0;px+=o.w+l.sp;
-        }});
-      if(T==='neon'&&act){const lp=clamp((pos-ws[l.a].time)/Math.max(.5,ws[l.b].time+ws[l.b].d-ws[l.a].time),0,1);
-        x.globalAlpha=.9;x.fillStyle='rgb('+WH+')';x.shadowColor='rgb('+WH+')';x.shadowBlur=10*dp;x.fillRect(-rw/2,hg/2+sz*.05,rw*lp,Math.max(2,sz*.07));x.shadowBlur=0;}
-      x.restore();
-    }
-    x.globalAlpha=1;
-  };
-
   // ---- bass boost: kick drum hits punch the screen (microphone only, visuals only) ----
   const BBL=[0,.5,1,1.7];let bbp=.05,bba=0,bbe=0;
   function bbRead(dt){
@@ -1448,7 +1384,7 @@ body.nofx #cover{object-position:50% 0%}
     const L=BBL[CFG.bb||0]||0,e=L&&bAn?bbRead(dt):0;
     const z=(CFG.ver==='v1'?1:1.025)+e*.045*L,sk=e>.6?(e-.6)*14*L:0,sx=((Math.random()-.5)*sk).toFixed(1),sy=((Math.random()-.5)*sk).toFixed(1);
     const tf=(CFG.ver==='v1'&&!L)?'':'translate('+sx+'px,'+sy+'px) scale('+z.toFixed(4)+')';
-    const cz=CFG.cz||1,cvt=(CFG.ver==='v1'&&!L&&cz===1&&!CFG.gx&&!CFG.gy)?'':'translate('+(+sx+(CFG.gx||0)*innerWidth).toFixed(1)+'px,'+(+sy+(CFG.gy||0)*innerHeight).toFixed(1)+'px) scale('+(z*cz).toFixed(4)+')';
+    const cz=CFG.cz||1,cvt=(CFG.ver==='v1'&&!L&&cz===1)?'':'translate('+sx+'px,'+sy+'px) scale('+(z*cz).toFixed(4)+')';
     $('cover').style.transform=cvt;$('gl').style.transform=tf;
     $('c').style.transform=L?'translate('+sx+'px,'+sy+'px) scale('+(1+e*.02*L).toFixed(4)+')':'';
     bf.style.opacity=L?(e*.26*L).toFixed(3):0;
@@ -1470,21 +1406,21 @@ body.nofx #cover{object-position:50% 0%}
 
   // ---- V1 / V2 / Both ----
   drawGroup=function(V,a,b,A,live){return(CFG.ver==='v1'?O.group:newGroup)(V,a,b,A,live);};
-  drawLines=function(W,H,k,pos,cur,dt,now){return(CFG.ver==='v1'?O.lines:(CFG.tpl==='cinema'||CFG.tpl==='wave'||CFG.tpl==='neon')?tplLines:newLines)(W,H,k,pos,cur,dt,now);};
+  drawLines=function(W,H,k,pos,cur,dt,now){return(CFG.ver==='v1'?O.lines:newLines)(W,H,k,pos,cur,dt,now);};
   function setVer(v){
     CFG.ver=v;const B=document.body.classList;B.remove('ver-v1','ver-v2','ver-both');B.add('ver-'+v);
     x.strokeText=noop;      // outlines only in V1
   }
   const PRE={v1:{fx:true,lfx:2,rim:1,lc:'auto'},v2:{fx:false,lfx:1,rim:.6,lc:'#f2eee6'},both:{fx:true,lfx:2,rim:1,lc:'auto'}};
   function applyVer(v){setVer(v);Object.assign(CFG,PRE[v]);}
-  const sheet=document.querySelector('#set .sheet'),first=sheet.querySelector('h3');
+  const sheet=document.querySelector('#set .sheet'),first=sheet.querySelector('#covend');
   const hv=document.createElement('h3');hv.textContent='Version';
   const vd=document.createElement('div');vd.className='chips';
   const mark=()=>vd.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.ver));
   [['v1','V1 · Original'],['v2','V2 · Calm'],['both','Both']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=k;b.onclick=()=>{applyVer(k);applyCfg(1);mark();};vd.appendChild(b);});
   const note=document.createElement('div');note.style.cssText='font-size:12px;opacity:.55;margin-top:8px';
   note.textContent='V1: your original effects. V2: calm look with the new motion, soft glow, aurora and drifting dust. Both: new motion plus the original glow and effects. You can still fine-tune anything below.';
-  $('covsec').after(hv,vd,note);
+  sheet.insertBefore(hv,first);sheet.insertBefore(vd,first);sheet.insertBefore(note,first);
   if(!CFG.ver){
     const had=(()=>{try{return !!LS.cfg;}catch(e){return false;}})();
     if(had){   // you already had settings: keep every effect you use, add the new motion, and keep your font
@@ -1498,53 +1434,24 @@ body.nofx #cover{object-position:50% 0%}
 
 <script>
 (function(){try{
-const D={tpl:CFG.ls==='lines'?'lines':'calm',mk:'star',mini:true,bq:false,gx:0,gy:0,cz:1};
-for(const k in D)if(CFG[k]===undefined)CFG[k]=D[k];
-
-document.querySelectorAll('#mks button').forEach(b=>b.onclick=()=>{CFG.mk=b.dataset.v;applyCfg(1);});
-
-$('cvreset').onclick=()=>{CFG.gx=CFG.gy=0;CFG.cz=1;applyCfg(1);};
-$('cz').oninput=e=>{CFG.cz=+e.target.value;applyCfg(1);};$('cgx').oninput=e=>{CFG.gx=+e.target.value;applyCfg(1);};$('cgy').oninput=e=>{CFG.gy=+e.target.value;applyCfg(1);};
-
-// ---------- mini cover: shows big at the start of each song, then slides to the corner ----------
+const D={cpos:0,cz:1,mini:true};for(const k in D)if(CFG[k]===undefined)CFG[k]=D[k];
 const mi=document.createElement('div');mi.id='mini';document.body.appendChild(mi);let miT=0,miUrl='';
-function miniShow(u){
-  if(u)miUrl=u;if(!CFG.mini||!miUrl){mi.className='';return;}
-  mi.style.backgroundImage='url("'+miUrl+'")';mi.className='big';clearTimeout(miT);miT=setTimeout(()=>{mi.className='small';},3800);
-}
+function miniShow(u){if(u)miUrl=u;if(!CFG.mini||!miUrl){mi.className='';return;}mi.style.backgroundImage='url("'+miUrl+'")';mi.className='big';clearTimeout(miT);miT=setTimeout(()=>{mi.className='small';},3000);}
 mi.onclick=()=>{clearTimeout(miT);if(mi.className==='small'){mi.className='big';miT=setTimeout(()=>{mi.className='small';},3500);}else mi.className='small';};
-const _setCover=setCover;setCover=function(u){_setCover(u);miniShow(u);};
-
-// ---------- keep the UI in sync ----------
+const _sc=setCover;setCover=function(u){_sc(u);miniShow(u);};
 function extra(){
-  document.querySelectorAll('#mks button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.mk));
-  $('tmini').checked=!!CFG.mini;CFG.bq=false;
-  $('cz').value=CFG.cz||1;$('cgx').value=CFG.gx||0;$('cgy').value=CFG.gy||0;
-  if(!CFG.mini)mi.className='';
+  $('cpr').value=Math.round(CFG.cpos*100);$('czr').value=Math.round(CFG.cz*100);$('czv').textContent=Math.round(CFG.cz*100)+'%';
+  document.querySelectorAll('#cps button').forEach(b=>b.classList.toggle('on',+b.dataset.v===CFG.cpos));
+  $('tmini').checked=!!CFG.mini;if(!CFG.mini)mi.className='';
+  $('cover').style.objectPosition='50% '+(50-50*CFG.cpos)+'%';
 }
 const _ap=applyCfg;applyCfg=function(s){_ap(s);extra();};
+$('cpr').oninput=e=>{CFG.cpos=e.target.value/100;applyCfg(1);};
+$('czr').oninput=e=>{CFG.cz=e.target.value/100;applyCfg(1);};
+document.querySelectorAll('#cps button').forEach(b=>b.onclick=()=>{CFG.cpos=+b.dataset.v;applyCfg(1);});
 $('tmini').onchange=e=>{CFG.mini=e.target.checked;if(CFG.mini)miniShow();applyCfg(1);};
 applyCfg(0);
-}catch(err){console.error('NS3',err);}})();
-</script>
-<style id="nsfix">
-#btns{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 20px;grid-template-columns:none!important}
-#btns #bsearch{position:static!important;justify-self:auto!important}
-#tport{display:flex!important;align-items:center;gap:16px}
-#nudges{display:flex!important;width:100%;justify-content:center;gap:10px}
-#set{background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-#set .sheet{background:#161618!important}
-body.setopen #c,body.setopen #gl,body.setopen #cover,body.setopen #aur,body.setopen #vig,body.setopen #bflash,body.setopen #edge,body.setopen #card,body.setopen #mini,body.setopen #clock,body.setopen #bottom{visibility:hidden!important}
-.cvs label{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;font-size:13px;margin:8px 0}.cvs label input{width:100%}
-</style>
-<script>
-(function(){try{
-  CanvasRenderingContext2D.prototype.strokeText=function(){};   // no outlines, anywhere
-  const st=$('set'),sync=()=>document.body.classList.toggle('setopen',st.classList.contains('open'));
-  new MutationObserver(sync).observe(st,{attributes:true,attributeFilter:['class']});sync();
-  document.querySelector('#set .sheet .sh-h').after($('covsec'));   // cover controls first in Settings
-  applyCfg(0);
-}catch(e){console.error('NSfix',e);}})();
+}catch(err){console.error('NS4',err);}})();
 </script>
 </body>
 </html>
