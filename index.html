@@ -1914,22 +1914,44 @@ function isAr(t){return CFG.arabic&&AR.test(t);}
     }
     return out;};
 
-  // behind the scenes
-  const css=document.createElement('style');css.textContent='#bts{position:fixed;z-index:30;top:max(10px,env(safe-area-inset-top));bottom:10px;right:max(10px,env(safe-area-inset-right));width:min(46vw,420px);display:none;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(6,10,18,.86);border:1px solid rgba(255,255,255,.14);color:#dfe8f5;font:11px/1.45 ui-monospace,Menlo,monospace}#bts.on{display:flex}#bts b{font-size:13px}#bts .f{color:#7f8da3}#bts .f i{font-style:normal}#bts .f i.on{color:#7ef0b0}#bts pre{flex:1;min-height:0;overflow:hidden;margin:0;white-space:pre-wrap;word-break:break-word;color:#9fd0ff}#bts button{position:absolute;top:8px;right:8px;background:none;border:0;color:#fff;font-size:15px}';
+  // runtime console
+  const css=document.createElement('style');css.textContent=`
+#bts{position:fixed;z-index:30;inset:0 0 0 50%;display:none;flex-direction:column;background:#05080d;border-left:1px solid #1d2a3a;color:#aebdd0;font:10px/1.55 ui-monospace,Menlo,monospace;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
+#bts.on{display:flex}#bts header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #1d2a3a;color:#e8f0fa}
+#bts header span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px}
+#bts button{background:none;border:0;color:#7f8da3;font-size:14px}
+#bm{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#1d2a3a;border-bottom:1px solid #1d2a3a}
+#bm div{background:#05080d;padding:6px 12px;color:#5d6d84}#bm b{display:block;color:#e8f0fa;font-size:14px;font-weight:600}
+#bw{display:block;width:100%;height:42px;border-bottom:1px solid #1d2a3a}
+#bl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 12px}
+#bl p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}#bl i{font-style:normal;color:#44546b}#bl u{text-decoration:none;display:inline-block;width:5.5ch}
+.net u{color:#60a5fa}.syn u{color:#4ade80}.aud u{color:#f59e0b}.gpu u{color:#c084fc}
+body.bts #cover,body.bts #gl,body.bts #c{transform:scale(.5);transform-origin:left center}`;
   document.head.appendChild(css);
   const p=document.createElement('div');p.id='bts';
-  p.innerHTML='<button aria-label="Close">✕</button><div><b>How it works</b><br>Built by bazzi · @baeziix</div><div class="f"><i>1 Spotify: what is playing</i> → <i>2 Lyrics database</i> → <i>3 Time every word</i> → <i>4 Draw on canvas</i></div><div id="bv"></div><div id="bn"></div><pre id="bc"></pre>';
+  p.innerHTML='<header><span>nightstar@runtime ~ tail -f</span><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>tokens<b id="m3">0</b></div><div>bass<b id="m4">–</b></div></div><canvas id="bw" width="400" height="42"></canvas><div id="bl"></div>';
   document.body.appendChild(p);
-  const $b=id=>p.querySelector(id),code=[['Timing each word',()=>_parse],['Listening to the bass',()=>bassNow],['Cleaning the song title for search',()=>clean],['Placing the stars',()=>pt]];
-  let n=-1,full='',chars=0,at=0;
+  const $b=id=>p.querySelector(id),box=$b('#bl'),g=$b('#bw').getContext('2d');
+  const log=(tag,cls,msg)=>{const r=document.createElement('p');r.className=cls;const t=document.createElement('i');t.textContent=(performance.now()/1000).toFixed(3)+' ';const u=document.createElement('u');u.textContent=tag;r.append(t,u,msg);box.appendChild(r);while(box.children.length>40)box.firstChild.remove();};
+  // real network calls (host and path only, never query strings or tokens)
+  const _f=window.fetch;
+  window.fetch=async function(u,o){const t0=performance.now();let tail='';try{const q=new URL(u&&u.url||u,location.href);tail=((o&&o.method)||'GET')+' '+q.host+q.pathname;}catch(e){}
+    try{const r=await _f.call(window,u,o);if(CFG.show)log('net','net',r.status+' '+Math.round(performance.now()-t0)+'ms '+tail);return r;}
+    catch(e){if(CFG.show)log('net','net','ERR '+tail);throw e;}};
+  let frames=0,last=performance.now(),lc=-1,lw=null,tid=null,tick=0;const hist=[];
+  (function count(){frames++;requestAnimationFrame(count);})();
   setInterval(()=>{
-    p.classList.toggle('on',!!CFG.show&&liveMode);if(!CFG.show||!liveMode)return;
-    const now=Date.now();
-    if(now>at){n=(n+1)%code.length;at=now+9000;chars=0;full=String(code[n][1]()).slice(0,1400);$b('#bn').textContent='Real code from this app: '+code[n][0];}
-    chars+=24;$b('#bc').textContent=full.slice(0,chars);
-    const pos=position(),W=S.words;let cur=-1;while(cur+1<W.length&&W[cur+1].time<=pos)cur++;
-    $b('#bv').textContent='song: '+(S.track.title||'none')+' | time: '+Math.max(0,pos).toFixed(2)+'s | word: '+(cur>=0?W[cur].text:'-')+' | words timed: '+W.length+' | bass: '+(bAn?Math.round(bass*100)+'%':'mic off');
-    p.querySelectorAll('.f i').forEach((e,i)=>e.classList.toggle('on',[!!S.track.id,W.length>0,cur>=0,!!clk.playing][i]));
+    const on=!!CFG.show&&liveMode;p.classList.toggle('on',on);document.body.classList.toggle('bts',on);if(!on){frames=0;last=performance.now();return;}
+    const now=performance.now(),W=S.words,pos=position();let c=-1;while(c+1<W.length&&W[c+1].time<=pos)c++;
+    if(S.track.id!==tid){tid=S.track.id;if(tid)log('syn','syn','track.load id='+String(tid).slice(0,10)+' dur='+(S.track.dur||0).toFixed(1)+'s');}
+    if(W!==lw){lw=W;lc=-1;if(W.length)log('syn','syn','timeline.build tokens='+W.length+' mode='+(W[0].exact?'word':'line→interp'));}
+    if(c!==lc&&c>=0){const w=W[c];log('syn','syn','tok['+c+'] t='+w.time.toFixed(2)+' Δ='+Math.round((pos-w.time)*1000)+'ms dur='+Math.round(w.d*1000)+'ms '+(AR.test(w.text)?'rtl':'ltr')+' \u2068'+w.text+'\u2069');lc=c;}
+    const lv=bAn?bass:0;hist.push(lv);if(hist.length>80)hist.shift();
+    g.clearRect(0,0,400,42);g.fillStyle='#f59e0b';hist.forEach((v,i)=>g.fillRect(i*5,41-v*38,3,1+v*38));
+    $b('#m2').textContent=Math.max(0,pos).toFixed(2);$b('#m3').textContent=W.length;$b('#m4').textContent=bAn?Math.round(bass*100)+'%':'off';
+    if(now-last>=1000){const fps=Math.round(frames*1000/(now-last));$b('#m1').textContent=fps;frames=0;last=now;
+      if(++tick%3===0){log('gpu','gpu','frame='+(1000/Math.max(1,fps)).toFixed(1)+'ms canvas='+cv.width+'x'+cv.height+' dpr='+(devicePixelRatio||1));
+        log('aud','aud',bAn?'fft=2048 sr='+mic.ac.sampleRate+' peak='+bPk.toFixed(2):'input=none (mic off)');}}
   },100);
 
   const sheet=document.querySelector('#set .sheet'),before=[...sheet.querySelectorAll('h3')].find(e=>e.textContent==='Account');
@@ -1938,7 +1960,7 @@ function isAr(t){return CFG.arabic&&AR.test(t);}
     c.onchange=()=>{CFG[key]=c.checked;applyCfg(1);if(extra)extra(c.checked);};};
   tg('arabic','Better Arabic sync (from the next song)',()=>{for(const k in LC)delete LC[k];});
   tg('ringSync','Rings follow the music (needs microphone)',on=>{const m=$('tbass');if(on&&!bAn){m.checked=true;m.onchange({target:m});}});
-  tg('show','Behind-the-scenes mode');
+  tg('show','Behind-the-scenes mode',on=>{if(on)openSet(false);});
   p.querySelector('button').onclick=()=>{CFG.show=false;applyCfg(1);sheet.querySelectorAll('label.tg').forEach(l=>{if(l.textContent==='Behind-the-scenes mode')l.querySelector('input').checked=false;});};
   p.addEventListener('pointerdown',e=>e.stopPropagation());
 }catch(e){console.warn('extras',e);}})();
