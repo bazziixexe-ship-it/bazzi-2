@@ -742,27 +742,6 @@ function drawChunks(w,cx,cy,size,age,blur,A){
     if(q<=0)return;x.globalAlpha=A*q;x.shadowBlur=0;x.strokeText(t,px,y);x.shadowBlur=blur;x.fillText(t,px,y);});
   x.restore();
 }
-// boy / girl colours for the Stars style: marked per line by the listener, remembered per song
-const DUET={b:'77,112,255',g:'255,45,146'};   // cover blue (boy) and cover pink (girl)
-let duetId,duetMap={};
-function duetMarks(){if(duetId!==S.track.id){duetId=S.track.id;try{duetMap=JSON.parse(LS['duet_'+duetId]||'{}');}catch(e){duetMap={};}}return duetMap;}
-function lineKey(i){const ws=S.words,w=ws[i];if(w.key===undefined){let a=i,b=i;while(a>0&&ws[a-1].ln===w.ln)a--;while(b+1<ws.length&&ws[b+1].ln===w.ln)b++;
-  w.key=ws.slice(a,b+1).map(q=>q.text).join(' ').toLowerCase();}return w.key;}
-const isTVGirl=()=>/(^|[,&;]\s*)tv girl(\s*[,&;]|$)/i.test((S.track&&S.track.artist)||'');
-// automatic (TV Girl only): the duet file's singer tag; otherwise
-// bracketed or quoted lines (dialogue) are pink
-// looked-up dialogue: Lovers Rock is matched by a few key words (no times needed);
-// Not Allowed by when its sampled female voices come in (end times are estimates)
-function knownPart(i){const name=((S.track&&S.track.title)||'').toLowerCase().trim(),line=lineKey(i),t=S.words[i].time;
-  if(name==='lovers rock'){if(/how many men|you offered me/.test(line))return'b';if(/very few|foolish reason|wanted to kiss you/.test(line))return'g';}
-  if(name==='not allowed'&&((t>=0&&t<16)||(t>=71&&t<75)))return'g';
-  return'';}
-const whoSings=i=>knownPart(i)||S.words[i].who||(/^[(\["\u201C]|[)\]"\u201D]$/.test(lineKey(i))?'g':'');   // only dialogue is coloured; normal singing keeps your usual style
-const lineColour=()=>null;   // Stars keeps its own colours; blue / pink belongs to the duet animation
-// duet animation: the known part if there is one, otherwise lines take turns
-const duetPart=i=>(isTVGirl()&&whoSings(i))||(S.words[i].ln%2?'g':'b');
-let BASE=null;              // the normal star colour while a coloured line is drawn
-const baseWH=()=>BASE||WH;
 function drawGroup(V,a,b,A,live){
   const {W,H,k,pos,d}=V,words=S.words;
   const px=i=>{const p=pt(i);return{x:p.x*W,y:p.y*H};};
@@ -778,7 +757,6 @@ function drawGroup(V,a,b,A,live){
   for(let i=a+1;i<=b;i++){
     const isHead=live&&i===b,e=isHead?head:px(i);
     const rec=live?1-(b-i)/18:.5;
-    WH=lineColour(i)||baseWH();
     x.strokeStyle='rgba('+WH+','+(isHead?.6:.14+.36*clamp(rec,0,1))+')';x.beginPath();
     const js=[i-1,i-2];if(R(i*5.3)<.4)js.push(i-3);
     for(const j of js)if(j>=a){const s=px(j);x.moveTo(s.x,s.y);x.lineTo(e.x,e.y);}
@@ -789,7 +767,6 @@ function drawGroup(V,a,b,A,live){
   const end=live?b-1:b;
   for(let i=a;i<=end;i++){
     const w=words[i],p=px(i),rec=live?1-(b-i)/16:.4;
-    WH=lineColour(i)||baseWH();
     const s=live?eIO(clamp((pos-words[i+1].time)/.7,0,1)):1;
     x.shadowBlur=0;
     x.fillStyle='rgba('+WH+','+clamp(.35+.55*rec,.3,.95)+')';star(p,(3.6+2.4*R(i*9.1))*k);x.fill();
@@ -805,7 +782,6 @@ function drawGroup(V,a,b,A,live){
   x.shadowBlur=0;
   if(!live){x.globalAlpha=1;return;}
   // the live star: sparkle, ring, ripple, crosshair, burst
-  WH=lineColour(b)||baseWH();
   const w=words[b],q=clamp(age/.3,0,1),e=eOut(q),tw=1+.06*Math.sin(pos*9);
   const ra=clamp(age/.9,0,1);
   if(CFG.lfx>=2&&age<.9){x.strokeStyle='rgba('+WH+','+(.7*(1-ra))+')';x.lineWidth=1;x.beginPath();x.arc(head.x,head.y,(19+44*eOut(ra))*k,0,6.2832);x.stroke();}
@@ -921,38 +897,6 @@ function motes(W,H,dt,now){shoot(W,H,dt);
   x.restore();
 }
 let lastT=performance.now();
-// TV Girl dialogue: blue lines from the left, pink lines from the right, words lighting up in turn
-function drawDialogue(W,H,pos,cur){
-  const ws=S.words,ease=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),3);
-  const first=i=>{while(i>0&&ws[i-1].ln===ws[i].ln)i--;return i;},last=i=>{while(i+1<ws.length&&ws[i+1].ln===ws[i].ln)i++;return i;};
-  const lines=[{a:first(cur),b:last(cur)}];
-  while(lines.length<3&&lines[0].a>0){const e=lines[0].a-1;if(ws[lines[0].a].time-ws[e].time>8)break;lines.unshift({a:first(e),b:e});}
-  const now=lines.length-1,next=lines[now].b+1;
-  if(next<ws.length&&ws[next].time-pos<6)lines.push({a:next,b:last(next)});
-  const size=Math.round(Math.max(20,Math.min(34,W*.062))*CFG.size),lh=size*1.3,pad=Math.max(18,W*.06),max=W*.8;
-  x.save();x.font='800 '+size+'px system-ui,sans-serif';x.textAlign='left';x.textBaseline='middle';
-  const space=x.measureText(' ').width;
-  lines.forEach(l=>{l.rows=[{c:[],w:0}];for(let i=l.a;i<=l.b;i++){const w=x.measureText(ws[i].text).width;let r=l.rows[l.rows.length-1];
-    if(r.c.length&&r.w+space+w>max){r={c:[],w:0};l.rows.push(r);}r.w+=(r.c.length?space:0)+w;r.c.push({i,w});}
-    l.h=l.rows.length*lh+size*.7;l.rows.forEach(r=>{if(r.c.length&&/[\u0590-\u08FF]/.test(ws[r.c[0].i].text))r.c.reverse();});});
-  // keep the line being spoken in the middle; sliding in makes the change of line smooth
-  const enter=ease((pos-ws[lines[now].a].time)/.45);
-  let y=H*.5-lines[now].h/2+(1-enter)*(now?lines[now-1].h:0);
-  for(let n=0;n<now;n++)y-=lines[n].h;
-  lines.forEach((l,n)=>{
-    const who=duetPart(l.a),col='rgb('+DUET[who]+')',right=who==='g',active=n===now;
-    const slide=active?enter:n<now?1:0,dx=(right?12:-12)*(1-slide),alpha=active?.3+.7*enter:n<now?.5:.25;
-    l.rows.forEach((r,k)=>{let px=right?W-pad-r.w:pad;const ry=y+k*lh+lh/2;
-      r.c.forEach((o,j)=>{const w=ws[o.i],q=n<now?1:active?ease((pos-w.time)/.35):0;
-        x.shadowBlur=0;x.globalAlpha=alpha*.35*(1-q);x.fillStyle='#fff';if(q<1)x.fillText(w.text,px+dx,ry+8*(1-q));
-        x.globalAlpha=alpha*q;x.fillStyle=col;x.shadowColor=col;x.shadowBlur=active?14:0;if(q>0)x.fillText(w.text,px+dx,ry+8*(1-q));
-        px+=o.w+space;});
-      if(active&&k===l.rows.length-1){x.globalAlpha=alpha;x.fillStyle=col;x.shadowColor=col;x.shadowBlur=10;x.fillText('\u2726',right?Math.min(W-size*.8,px-space+4):px,ry);}
-    });
-    y+=l.h;
-  });
-  x.restore();
-}
 function draw(){
   requestAnimationFrame(draw);
   if(!liveMode)return;
@@ -977,7 +921,6 @@ function draw(){
   x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
   if(CFG.fx||CFG.anim!=='classic')motes(W,H,dt,now);
   if(window.noLyr&&window.noLyr(W,H,k,dt,now))return;
-  if(CFG.duetAnim&&cur>=0){drawDialogue(W,H,pos,cur);return;}
   if(CFG.ls==='lines'){drawLines(W,H,k,pos,cur,dt,now);return;}
   if(cur<0)return;
   const w=words[cur],age=pos-w.time;
@@ -1409,7 +1352,6 @@ body.live #mini{display:block}
     x.globalAlpha=A;x.lineWidth=.9;x.shadowBlur=0;
     for(let i=a+1;i<=b;i++){
       const isH=live&&i===b,en=isH?head:px(i);
-      WH=lineColour(i)||baseWH();
       x.strokeStyle='rgba('+WH+','+(isH?.45:.12+.3*clamp(1-(b-i)/14,0,1))+')';x.beginPath();
       const js=[i-1,i-2];if(R(i*5.3)<.4)js.push(i-3);
       for(const j of js)if(j>=a){const s=px(j);x.moveTo(s.x,s.y);x.lineTo(en.x,en.y);}
@@ -1419,7 +1361,6 @@ body.live #mini{display:block}
     x.textAlign='center';x.textBaseline='middle';
     const end=live?b-1:b;
     for(let i=a;i<=end;i++){
-      WH=lineColour(i)||baseWH();
       const w=ws[i],p=px(i),rec=live?1-(b-i)/16:.4,s=live?eIO(clamp((pos-ws[i+1].time)/.9,0,1)):1;
       x.fillStyle='rgba('+WH+','+clamp(.3+.5*rec,.25,.8)+')';star(p,(3+2*R(i*9.1))*k*(1+.25*Math.sin(pos*1.6+i)));x.fill();
       const bs=bigSz(w,k,W),size=lerp(bs,12*k*CFG.size,s),yoff=lerp(28*k+bs*.5,16*k,s),al=lerp(1,clamp(.3+.45*rec,.28,.75),s);
@@ -1428,7 +1369,6 @@ body.live #mini{display:block}
       x.fillStyle='rgba('+WH+','+al+')';x.fillText(w.text,tx,Math.min(p.y+yoff,H-LB-size*.5));
     }
     if(!live){x.globalAlpha=1;return;}
-    WH=lineColour(b)||baseWH();
     const w=ws[b],ra=clamp(age/1,0,1);
     if(ra<1){x.strokeStyle='rgba('+WH+','+(.26*(1-ra))+')';x.lineWidth=1;x.beginPath();x.arc(head.x,head.y,(17+42*eOut(ra))*k,0,6.2832);x.stroke();}
     const sp=spring(age/.7),sc=.7+.3*sp;
@@ -1437,9 +1377,7 @@ body.live #mini{display:block}
     x.fillStyle='rgb('+WH+')';x.save();if(CFG.lfx>=1){x.shadowColor='rgb('+WH+')';x.shadowBlur=12*k*V.d;}
     star(head,12*k*sc);x.fill();x.beginPath();x.arc(head.x,head.y,17*k*(.9+.1*sp),0,6.2832);x.stroke();
     const bs=bigSz(w,k,W);
-    const ly=Math.min(head.y+28*k+bs*.5,H-LB-bs*.5);
-    if(isFast(w)){x.font='600 '+bs+'px '+FONT;const half=x.measureText(w.text).width/2;x.fillStyle='rgb('+WH+')';drawChunks(w,clamp(head.x,half+10,Math.max(half+10,W-half-10)),ly,bs,age,0,A);}
-    else letters(w.text,head.x,ly,bs,age,W);
+    letters(w.text,head.x,Math.min(head.y+28*k+bs*.5,H-LB-bs*.5),bs,age,W);
     x.restore();x.globalAlpha=1;
   };
 
@@ -1669,12 +1607,10 @@ body.live.pin #np{display:block}
     }
     x.save();x.globalAlpha=A;x.shadowBlur=0;x.lineWidth=.8;x.textAlign='center';x.textBaseline='middle';
     for(let i=a+1;i<=b;i++){
-      WH=lineColour(i)||baseWH();
       const isH=live&&i===b,en=isH?head:px(i),rec=live?clamp(1-(b-i)/10,0,1):.3;
       for(const j of [i-1,i-2])if(j>=a){const s=px(j);x.strokeStyle=rgba((.07+.25*rec)*(j===i-1?1:.5)*(isH?e:1));x.beginPath();x.moveTo(s.x,s.y);x.lineTo(en.x,en.y);x.stroke();}
     }
     for(let i=a;i<=(live?b-1:b);i++){
-      WH=lineColour(i)||baseWH();
       const w=ws[i],p=px(i),rec=live?clamp(1-(b-i)/14,0,1):.4,m=live?sm((pos-ws[i+1].time)/1):1;
       x.fillStyle=rgba(.3+.5*rec);star(p,(3+2*R(i*9.1))*k*(1+.18*Math.sin(pos*1.4+i)));x.fill();
       // one font size, scaled smoothly, so shrinking words never jitter
@@ -1684,7 +1620,6 @@ body.live.pin #np{display:block}
       x.fillStyle=rgba(lerp(1,.3+.45*rec,m));x.fillText(w.text,0,0);x.restore();
     }
     if(live){
-      WH=lineColour(b)||baseWH();
       const w=ws[b];
       if(e<1&&CFG.lfx>=1)comet(from,ctl,px(b),e,k);
       const ar=clamp((age-T*.75)/1.1,0,1);
@@ -1716,13 +1651,11 @@ body.live.pin #np{display:block}
     x.save();x.textAlign='center';x.textBaseline='middle';
     rows.forEach((r,n)=>{let px=(W-r.w)/2;const y=y0+n*lh;
       for(const o of r.c){const w=ws[o.i],cx=px+o.w/2;
-        WH=lineColour(o.i)||baseWH();
         if(o.i===cur){tx=cx;ty=y;act={w,cx,y};}
         else{const m=o.i<cur?sm((pos-ws[o.i+1].time)/.5):0;
           x.shadowBlur=6*d;x.shadowColor='rgba(0,0,0,.6)';x.font='700 '+size+'px '+FONT;
           x.globalAlpha=fade*enter*(o.i<cur?lerp(1,.62,m):.24);x.fillStyle='rgb('+WH+')';x.fillText(w.text,cx,y-(o.i<cur?size*.08*(1-m):0));}
         px+=o.w+gap;}});
-    WH=lineColour(cur)||baseWH();
     if(act){x.globalAlpha=fade;wave(act.w.text,act.cx,act.y-size*.08*sm(rest/.35),size,rest,14*k,d);}
     const gy=ty-size*.82;
     if(!hop||Math.abs(hop.y-gy)>H*.3)hop={x:tx,y:gy};
@@ -1734,9 +1667,8 @@ body.live.pin #np{display:block}
   const pinned=()=>CFG.cmode==='ambient'&&CFG.mini&&!!S.track.cover;
   const G=drawGroup,L=drawLines;
   drawGroup=function(V,a,b,A,live){
-    const base=WH;BASE=base;
-    try{if(pinned()){if(live)ribbon(V.W,V.H,V.k,V.pos,b,performance.now());return;}
-      return (CFG.anim==='classic'?G:silk)(V,a,b,A,live);}finally{WH=base;BASE=null;}
+    if(pinned()){if(live)ribbon(V.W,V.H,V.k,V.pos,b,performance.now());return;}
+    return (CFG.anim==='classic'?G:silk)(V,a,b,A,live);
   };
   drawLines=function(W,H,k,pos,cur,dt,now){if(pinned())return ribbon(W,H,k,pos,cur,now);return L(W,H,k,pos,cur,dt,now);};
 
@@ -1769,14 +1701,13 @@ body.live.pin #np{display:block}
     return !(dur&&t.dur&&Math.abs(dur-t.dur)>4);};
   // lines: [[{text,s,e}]] in seconds  ->  the app's word list
   function build(t,lines){
-    lines=lines.map(l=>l.filter(w=>w.text&&isFinite(w.s)).map(w=>({text:String(w.text).trim(),s:w.s,e:w.e>w.s?w.e:w.s+.3,agent:w.agent})).filter(w=>w.text)).filter(l=>l.length).sort((a,b)=>a[0].s-b[0].s);
+    lines=lines.map(l=>l.filter(w=>w.text&&isFinite(w.s)).map(w=>({text:String(w.text).trim(),s:w.s,e:w.e>w.s?w.e:w.s+.3})).filter(w=>w.text)).filter(l=>l.length).sort((a,b)=>a[0].s-b[0].s);
     const all=lines.flat();if(all.length<8)return null;
-    const singers=[...new Set(all.map(w=>w.agent).filter(a=>a&&a!=='v1000'))];   // v1000 = everyone together
     if(t.dur&&all[all.length-1].s>t.dur+2)return null;          // belongs to a longer version of the song
     const out=[];let gs=0,count=0,prev=0;
     lines.forEach((l,i)=>{
       if(out.length&&(count>=12||l[0].s-prev>=5.5)){gs=out.length;count=0;}prev=l[0].s;
-      l.forEach(w=>{out.push({text:w.text,time:w.s,d:Math.max(.12,w.e-w.s),gs,ln:i,exact:true,who:singers.length>1?(w.agent===singers[0]?'b':w.agent===singers[1]?'g':''):''});count++;});
+      l.forEach(w=>{out.push({text:w.text,time:w.s,d:Math.max(.12,w.e-w.s),gs,ln:i,exact:true});count++;});
       const end=l[l.length-1].e,next=i+1<lines.length?lines[i+1][0].s:end+3;
       out[out.length-1].lineEnd=Math.min(next,end+1.5);
     });
@@ -1798,8 +1729,6 @@ body.live.pin #np{display:block}
         if(glue&&!/^\s/.test(raw)&&last&&/^[\u0000-\u024F\u2019]+$/.test(last.text+w.text)){last.text+=w.text;last.e=w.e;}else words.push(w);
         glue=!/\s$/.test(raw);
       }
-      let who=p.getAttribute('ttm:agent');for(let q=p.parentNode;!who&&q&&q.getAttribute;q=q.parentNode)who=q.getAttribute('ttm:agent');
-      words.forEach(w=>w.agent=who);
       return words;}));
   }
   // 2. LRCLIB's newer "lyricsfile" field, when a contributor added word timing
@@ -1856,11 +1785,8 @@ body.live.pin #np{display:block}
   const sheet=document.querySelector('#set .sheet'),lbl=document.createElement('label');
   lbl.className='tg';lbl.innerHTML='Word-by-word sync (when available)<input type="checkbox" id="tws">';
   const h=Array.from(sheet.querySelectorAll('h3')).find(e=>e.textContent==='Lyric timing');sheet.insertBefore(lbl,h.nextSibling);
-  const ch=document.createElement('label');ch.className='tg';ch.innerHTML='Group letters on fast lyrics (Stars)<input type="checkbox" id="tch">';
+  const ch=document.createElement('label');ch.className='tg';ch.innerHTML='Group letters on fast lyrics (Stars, Original effects)<input type="checkbox" id="tch">';
   sheet.insertBefore(ch,lbl.nextSibling);
-  const du=document.createElement('label');du.className='tg';du.innerHTML='Blue &amp; pink duet animation<input type="checkbox" id="tdu">';
-  sheet.insertBefore(du,ch.nextSibling);
-  $('tdu').checked=!!CFG.duetAnim;$('tdu').onchange=e=>{CFG.duetAnim=e.target.checked;applyCfg(1);};
   $('tch').checked=CFG.chunk!==false;$('tch').onchange=e=>{CFG.chunk=e.target.checked;applyCfg(1);};
   $('tws').checked=CFG.wsync;$('tws').onchange=e=>{CFG.wsync=e.target.checked;applyCfg(1);};   // applies from the next song
   window.wordSync={search,build};
@@ -1960,7 +1886,7 @@ body.live.pin #np{display:block}
       let at=start;
       parts.forEach((p,i)=>{
         const same=parts.length===l.w.length&&CFG.jp!=='english',dur=same?l.w[i].d:(end-start)*(p.length+1)/total;
-        out.push({text:p,time:same?l.w[i].time:at,d:Math.max(.12,dur),gs,ln:n,exact:a.exact,who:a.who});at+=dur;count++;});
+        out.push({text:p,time:same?l.w[i].time:at,d:Math.max(.12,dur),gs,ln:n,exact:a.exact});at+=dur;count++;});
       out[out.length-1].lineEnd=z.lineEnd||end;
       orig[n]={text:l.text,jp,time:start,end};
     });
