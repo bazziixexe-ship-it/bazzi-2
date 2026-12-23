@@ -180,6 +180,18 @@ body.cs-liquid #time{font-weight:800;letter-spacing:-.02em;background:linear-gra
 </style>
 </head>
 <body>
+<!-- NIGHTSTAR ADMIN SETUP (keep this block in every future index.html) -->
+<script>
+window.NS_CONFIG={
+  adminEmail:'bazziix.exe@gmail.com',
+  firebase:{
+    apiKey:'AIzaSyDy_QR0_ghqYgBGs4atI3mTZ7WCVPwtbNY',
+    authDomain:'nightstar-3099e.firebaseapp.com',
+    projectId:'nightstar-3099e',
+    appId:'1:580991509972:web:6f76a0996c82facea6e241'
+  }
+};
+</script>
 <img id="cover" alt="">
 <canvas id="gl"></canvas>
 <canvas id="c"></canvas>
@@ -1931,28 +1943,65 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
 #bts canvas{position:static!important;display:block;width:100%!important;height:34px!important;flex:none}
 #bl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:5px 8px}
 #bl p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}#bl i{font-style:normal;color:#44546b}#bl u{text-decoration:none;display:inline-block;width:5ch}
-.net u{color:#60a5fa}.syn u{color:#4ade80}.aud u{color:#f59e0b}.gpu u{color:#c084fc}`;
+.net u{color:#60a5fa}.syn u{color:#4ade80}.aud u{color:#f59e0b}.gpu u{color:#c084fc}.sys u{color:#f472b6}.err u,.err{color:#ff8a8a}
+#bnow{flex:none;background:#0a0f18;border:1px solid #182437;border-radius:8px;padding:5px 8px;overflow:hidden}
+#bnow b,#bnow div{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bnow b{color:#f1f6fd;font-size:10px}
+#bln{font-size:11px;color:#5d6d84}#bln mark{background:#4ade80;color:#04130a;border-radius:3px;padding:0 2px}#bln s{text-decoration:none;color:#f1f6fd}
+#bpr{height:3px;background:#182437;border-radius:3px;margin-top:4px}#bpr i{display:block;height:100%;width:0;background:linear-gradient(90deg,#60a5fa,#4ade80);border-radius:3px}
+#bgs{display:flex;gap:5px;flex:none}#bgs label{flex:1;min-width:0;position:relative}#bgs span{position:absolute;left:6px;top:2px;font-size:7px;color:#5d6d84;text-transform:uppercase;letter-spacing:.08em}
+#bfl{display:flex;gap:4px;flex:none;flex-wrap:wrap}#bts #bfl button{font:8px ui-monospace,Menlo,monospace;border:1px solid #2b3b55;border-radius:20px;padding:1px 7px}#bts #bfl button.on{background:#f1f6fd;color:#000;border-color:#f1f6fd}
+#bl.f-net p:not(.net),#bl.f-syn p:not(.syn),#bl.f-gpu p:not(.gpu),#bl.f-sys p:not(.sys):not(.err){display:none}
+@media (max-height:430px){#bts{gap:4px}#bm div{padding:2px 6px}#bts canvas{height:26px!important}#bnow{padding:3px 8px}}`;
   document.head.appendChild(css);
   const p=document.createElement('div');p.id='bts';
-  p.innerHTML='<header><span>nightstar@runtime</span><small>ADMIN @bazzix</small><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>ping<b id="m3">–</b></div><div>bass<b id="m4">–</b></div></div><canvas id="bgr" width="400" height="42"></canvas><div id="bl"></div>';
+  p.innerHTML='<header><span>nightstar@runtime</span><small>BUILT BY @baeziix · up <em id="bup">00:00</em></small><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>ping<b id="m3">–</b></div><div>bass<b id="m4">–</b></div></div><div id="bnow"><b id="bsg">no track</b><div id="bln">waiting for music…</div><div id="bpr"><i></i></div></div><div id="bgs"><label><span>bass</span><canvas id="bgr" width="200" height="42"></canvas></label><label><span>word timing</span><canvas id="bdr" width="200" height="42"></canvas></label></div><div id="bfl"></div><div id="bl"></div>';
   document.documentElement.appendChild(p);
   const $b=id=>p.querySelector(id),box=$b('#bl'),g=$b('#bgr').getContext('2d');
-  const log=(tag,cls,msg)=>{const r=document.createElement('p');r.className=cls;const t=document.createElement('i');t.textContent=(performance.now()/1000).toFixed(3)+' ';const u=document.createElement('u');u.textContent=tag;r.append(t,u,msg);box.appendChild(r);while(box.children.length>40)box.firstChild.remove();};
+  let paused=false;const log=(tag,cls,msg)=>{if(paused)return;const r=document.createElement('p');r.className=cls;const t=document.createElement('i');t.textContent=(performance.now()/1000).toFixed(3)+' ';const u=document.createElement('u');u.textContent=tag;r.append(t,u,msg);box.appendChild(r);while(box.children.length>120)box.firstChild.remove();};
   // real network calls (host and path only, never query strings or tokens)
   const _f=window.fetch;
   window.fetch=async function(u,o){const t0=performance.now();let tail='';try{const q=new URL(u&&u.url||u,location.href);tail=((o&&o.method)||'GET')+' '+q.host.split('.').slice(-2,-1)[0]+':'+q.pathname.replace(/^\/(v1|api)/,'').replace('/me/player/currently-playing','/now-playing');}catch(e){}
     try{const r=await _f.call(window,u,o);if(CFG.show){$b('#m3').textContent=Math.round(performance.now()-t0)+'ms';}if(CFG.show)log('net','net',r.status+' '+Math.round(performance.now()-t0)+'ms '+tail);return r;}
     catch(e){if(CFG.show)log('net','net','ERR '+tail);throw e;}};
-  let frames=0,last=performance.now(),lc=-1,lw=null,tid=null,tick=0;const hist=[];
+  let frames=0,last=performance.now(),lc=-1,lw=null,tid=null,tick=0;const hist=[],drift=[],d=$b('#bdr').getContext('2d');
+  const chips=$b('#bfl'),chip=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>fn(b);chips.appendChild(b);return b;};
+  const views=['all','net','syn','gpu','sys'].map(n=>chip(n,b=>{views.forEach(x=>x.classList.toggle('on',x===b));box.className=n==='all'?'':'f-'+n;}));views[0].classList.add('on');
+  chip('pause',b=>{paused=!paused;b.textContent=paused?'resume':'pause';b.classList.toggle('on',paused);});
+  chip('copy',b=>{navigator.clipboard.writeText([...box.children].map(r=>r.textContent).join('\n')).then(()=>{b.textContent='copied';setTimeout(()=>b.textContent='copy',1200);});});
+  // boot report: every line is read from this device and this page
+  let booted=false,wasPlaying=null,lastPos=0,lastAt=0;
+  const boot=()=>{booted=true;
+    let gpu='unavailable';try{const x=document.createElement('canvas').getContext('webgl'),i=x.getExtension('WEBGL_debug_renderer_info');gpu=x.getParameter(i?i.UNMASKED_RENDERER_WEBGL:x.RENDERER);}catch(e){}
+    const code=[...document.scripts].reduce((n,x)=>n+x.textContent.split('\n').length,0);
+    let kb=0;try{for(const k in localStorage)if(localStorage.hasOwnProperty(k))kb+=(k.length+localStorage[k].length)/1024;}catch(e){}
+    ['NightStar runtime, designed and built by bazzi','modules '+document.scripts.length+' · '+code.toLocaleString('en-GB')+' lines of JavaScript',
+     'screen '+innerWidth+'x'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(navigator.hardwareConcurrency||'?')+' cores','gpu '+gpu,
+     'storage '+kb.toFixed(1)+'KB · '+(navigator.onLine?'online':'offline'),'cloud '+(window.nsAdmin&&nsAdmin.configured?'firebase configured':'not set up')].forEach(t=>log('sys','sys',t));};
+  addEventListener('error',e=>log('err','err',String(e.message)));
+  addEventListener('online',()=>log('sys','sys','network back online'));addEventListener('offline',()=>log('sys','sys','network offline'));
+  addEventListener('resize',()=>{if(CFG.show)log('sys','sys','viewport '+innerWidth+'x'+innerHeight);});
+  document.addEventListener('visibilitychange',()=>{if(CFG.show)log('sys','sys','tab '+(document.hidden?'hidden':'visible'));});
   (function count(){frames++;requestAnimationFrame(count);})();
   setInterval(()=>{
     const on=!!CFG.show&&liveMode;p.classList.toggle('on',on);document.documentElement.classList.toggle('bts',on);if(!on){frames=0;last=performance.now();return;}
+    if(!booted)boot();
     const now=performance.now(),W=S.words,pos=position();let c=-1;while(c+1<W.length&&W[c+1].time<=pos)c++;
     if(S.track.id!==tid){tid=S.track.id;if(tid)log('syn','syn','track.load id='+String(tid).slice(0,10)+' dur='+(S.track.dur||0).toFixed(1)+'s');}
     if(W!==lw){lw=W;lc=-1;if(W.length)log('syn','syn','timeline.build words='+W.length+' mode='+(W[0].exact?'word':'line→interp'));}
     if(c!==lc&&c>=0){const w=W[c];log('syn','syn','word['+c+'] t='+w.time.toFixed(2)+' Δ='+Math.round((pos-w.time)*1000)+'ms dur='+Math.round(w.d*1000)+'ms '+(AR.test(w.text)?'rtl':'ltr')+' \u2068'+w.text+'\u2069');lc=c;}
-    const lv=bAn?bass:0;hist.push(lv);if(hist.length>80)hist.shift();
-    g.clearRect(0,0,400,42);g.fillStyle='#f59e0b';hist.forEach((v,i)=>g.fillRect(i*5,41-v*38,3,1+v*38));
+    if(wasPlaying!==null&&clk.playing!==wasPlaying)log('sys','sys',(clk.playing?'▶ play':'❚❚ pause')+' at '+pos.toFixed(2)+'s');
+    if(lastAt&&S.track.id===tid){const jump=pos-lastPos-(clk.playing?(now-lastAt)/1000:0);if(Math.abs(jump)>2)log('syn','syn','seek '+(jump>0?'+':'')+jump.toFixed(1)+'s');}
+    wasPlaying=clk.playing;lastPos=pos;lastAt=now;
+    const dur=S.track.dur||0;$b('#bsg').textContent=S.track.id?S.track.title+' · '+S.track.artist:'no track';
+    $b('#bpr i').style.width=(dur?Math.min(100,Math.max(0,pos/dur*100)):0)+'%';
+    const ln=$b('#bln');ln.textContent='';
+    if(c>=0){const a=W[c].ln;W.forEach((w,i)=>{if(w.ln!==a)return;const e=document.createElement(i===c?'mark':i<c?'s':'span');e.textContent=w.text;ln.append(e,' ');});ln.dir=AR.test(W[c].text)?'rtl':'ltr';}
+    else ln.textContent=W.length?'intro…':'waiting for music…';
+    const s=Math.floor(now/1000);$b('#bup').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    const lv=bAn?bass:0;hist.push(lv);if(hist.length>40)hist.shift();
+    g.clearRect(0,0,200,42);g.fillStyle='#f59e0b';hist.forEach((v,i)=>g.fillRect(i*5,41-v*30,3,1+v*30));
+    drift.push(c>=0&&clk.playing?Math.min(1,Math.max(0,(pos-W[c].time)/2)):0);if(drift.length>40)drift.shift();   // time since the current word started
+    d.clearRect(0,0,200,42);d.strokeStyle='#4ade80';d.lineWidth=1.5;d.beginPath();drift.forEach((v,i)=>d[i?'lineTo':'moveTo'](i*5,40-v*28));d.stroke();
     $b('#m2').textContent=Math.max(0,pos).toFixed(2);$b('#m4').textContent=bAn?Math.round(bass*100)+'%':'off';
     if(now-last>=1000){const fps=Math.round(frames*1000/(now-last));$b('#m1').textContent=fps;frames=0;last=now;
       if(++tick%3===0){log('gpu','gpu','frame='+(1000/Math.max(1,fps)).toFixed(1)+'ms canvas='+cv.width+'x'+cv.height+' dpr='+(devicePixelRatio||1));
@@ -1992,9 +2041,12 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
   const HASH='7a30007d445ac67db8e1cf38462e68734ea5221f88aae3367da877153bd8c469',want=CFG.show;CFG.show=false;
   const lbl=[...document.querySelectorAll('#set label.tg')].find(l=>l.textContent==='Behind-the-scenes mode');if(!lbl)return;
   lbl.style.display='none';
+  const box=lbl.querySelector('input'),set=on=>{box.checked=on;box.onchange();};
+  window.nsLogs={allow(){lbl.style.display='';CFG.show=want;box.checked=!!want;},toggle(){lbl.style.display='';set(!CFG.show);},deny(){set(false);lbl.style.display='none';}};
   let n=0,t=0;   // tap "Made by bazzi" 5 times to type the key
   document.querySelector('#set').addEventListener('click',e=>{if(e.target.closest('a')||!e.target.textContent.trim().startsWith('Made by'))return;
     const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n<5)return;n=0;
+    if(window.nsAdmin&&nsAdmin.configured){openSet(false);nsAdmin.open();return;}
     const v=prompt('Admin key');if(v){localStorage.adm=v.trim().toLowerCase();location.reload();}});
   const q=new URL(location.href),k=q.searchParams.get('admin');
   if(k!==null){if(k==='off')delete localStorage.adm;else localStorage.adm=k;q.searchParams.delete('admin');history.replaceState(null,'',q.pathname+q.search+q.hash);}
@@ -2002,6 +2054,372 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
   if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HASH)return;
   lbl.style.display='';CFG.show=want;lbl.querySelector('input').checked=want;
 }catch(e){CFG.show=false;console.warn('admin',e);}})();
+</script>
+<style id="ns-admin-css">
+body.nf-spotify #go{display:none!important}
+body.nf-guest #rqg,body.nf-guest #gst,body.nf-guest #gsd,body.nf-guest:not(.guest) #mg{display:none!important}
+body.nf-request #askb,body.nf-request #mreq{display:none!important}
+body.nf-wsync .wsl{display:none!important}
+body.nf-mini #mini{display:none!important}
+/* ---------- announcement ---------- */
+#ann{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);width:min(92vw,460px);box-sizing:border-box;padding:12px 16px;border-radius:16px;background:rgba(22,22,26,.96);border:1px solid rgba(255,255,255,.22);box-shadow:0 12px 40px rgba(0,0,0,.6);font:13px/1.45 system-ui,sans-serif;color:#fff;display:none;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+#ann.on{display:block}#ann small{display:block;opacity:.5;font-size:11px;margin-top:4px}
+/* ---------- admin panel ---------- */
+#adm{position:fixed;inset:0;z-index:40;display:none;overflow:auto;background:#08080a;color:#fff;font:14px system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 30px);box-sizing:border-box;-webkit-user-select:text;user-select:text}
+#adm.open{display:block}
+#adm .w{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#adm header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#adm h2{font:600 22px Georgia,serif;margin:0}#adm h3{font:600 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.55;margin:6px 0 0}
+#adm button,#adm a.btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:8px 13px;font:600 12px system-ui,sans-serif;cursor:pointer;text-decoration:none}
+#adm button.on,#adm button.p{background:#fff;color:#000;border-color:#fff}#adm button:disabled{opacity:.4}
+#adm nav,#adm .acts{display:flex;gap:6px;flex-wrap:wrap}
+#adm .card{background:#131316;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:13px}
+#adm .item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#adm .item>div:first-child{min-width:0;overflow-wrap:anywhere;flex:1 1 200px}
+#adm .dim{opacity:.55;font-size:12px}
+#adm .badge{display:inline-block;border-radius:99px;padding:2px 8px;font-size:11px;margin-left:6px;background:#4a3a0b;color:#fcd34d}#adm .badge.ok{background:#0f3d24;color:#4ade80}
+#adm .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#adm .stats b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+#adm textarea{width:100%;box-sizing:border-box;min-height:80px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#0b0b0d;color:#fff;font:16px system-ui,sans-serif;padding:10px}
+#adm .tg{font-size:14px}#adm .tg input{width:20px;height:20px}
+#adm .err{color:#ff8a8a}
+#rep{position:fixed;z-index:31;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(92vw,460px);box-sizing:border-box;padding:12px 16px;border-radius:16px;background:rgba(22,22,26,.97);border:1px solid rgba(74,222,128,.5);box-shadow:0 12px 40px rgba(0,0,0,.6);font:13px/1.45 system-ui,sans-serif;color:#fff;display:none;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}
+#rep.on{display:block}#rep small{display:block;opacity:.5;font-size:11px;margin-top:4px}
+#mnt{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#050507;color:#fff;font:16px/1.6 system-ui,sans-serif;white-space:pre-wrap;overflow:auto}
+#mnt.on{display:flex}#mnt b{display:block;font:600 34px Georgia,serif;margin-bottom:12px}
+#adm input[type=text],#adm input[type=password],#adm input[type=file]{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#0b0b0d;color:#fff;font:16px system-ui,sans-serif;margin-top:6px}
+#adm .chart{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:8px}
+#adm .chart>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font-size:10px}
+#adm .chart i{display:block;width:100%;background:#1ed760;border-radius:5px 5px 2px 2px;min-height:2px}
+#adm .toast{position:sticky;top:0;z-index:2;background:#1ed760;color:#000;border-radius:14px;padding:11px 14px;font-weight:700}
+#adm button.red{border-color:#ff8a8a;color:#ff8a8a}
+</style>
+<script>
+// ---------- Cloud: access requests, visit counts, failed songs, announcements, feature switches, admin panel ----------
+(function(){try{
+  const C=window.NS_CONFIG||{},FB=C.firebase||{},ADMIN=(C.adminEmail||'').trim().toLowerCase();
+  const ON=!!(FB.apiKey&&FB.projectId);
+  const CDN='https://www.gstatic.com/firebasejs/13.5.1/';
+  const ready=ON?Promise.all([import(CDN+'firebase-app.js'),import(CDN+'firebase-firestore.js')]).then(([A,F])=>{const app=A.initializeApp(FB);return {app,F,db:F.getFirestore(app)};}).catch(e=>{console.warn('cloud unavailable',e);return null;}):Promise.resolve(null);
+  const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>'abcdefghijklmnopqrstuvwxyz0123456789'[v%36]).join('');
+  const later=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
+  const cut=(s,n)=>String(s||'').slice(0,n);
+
+  // ---- feature switches ----
+  const FEATURES=[['spotify','Spotify login'],['guest','Guest mode'],['request','Request access'],['wsync','Word-by-word sync'],['mini','Mini cover thumbnail'],['rings','Rings for songs without lyrics']];
+  let flags={};try{flags=JSON.parse(LS.nsflags||'{}');}catch(e){}
+  const off=k=>flags[k]===false;
+  function applyFlags(){
+    FEATURES.forEach(([k])=>document.body.classList.toggle('nf-'+k,off(k)));
+    if(off('guest')&&GUEST)_stopGuest();
+    if(off('spotify')&&!GUEST&&liveMode){show('setup');spHeld=true;}
+    else if(!off('spotify')&&spHeld){spHeld=false;if(!GUEST&&LS.refresh){show('live');loop();kick();}}
+    if(off('wsync')){if(CFG.wsync){LS.nsws='1';CFG.wsync=false;}}else if(LS.nsws){delete LS.nsws;CFG.wsync=true;}
+  }
+  let spHeld=false;
+  const _stopGuest=()=>stopGuest();
+  const _login=login;$('go').onclick=()=>{if(!off('spotify'))_login();};
+  const _startGuest=startGuest;startGuest=function(){if(off('guest')){flash('Guest mode is switched off right now');return;}_startGuest();};
+  const _poll=poll;poll=async function(){return off('spotify')?15:_poll();};
+  const ws=$('tws');if(ws)ws.closest('label').classList.add('wsl');
+  if(window.noLyr){const _n=window.noLyr;window.noLyr=function(...a){return off('rings')?false:_n(...a);};}
+
+  // ---- announcement ----
+  const ann=document.createElement('div');ann.id='ann';ann.setAttribute('role','status');document.body.appendChild(ann);
+  let annId='';
+  ann.addEventListener('pointerdown',e=>e.stopPropagation());
+  ann.onclick=()=>{LS.nsann=annId;ann.classList.remove('on');};
+  function announce(a){
+    annId=a&&a.id||'';
+    if(!a||!a.text||LS.nsann===annId){ann.classList.remove('on');return;}
+    ann.textContent=a.text;const s=document.createElement('small');s.textContent='Tap to dismiss';ann.appendChild(s);ann.classList.add('on');
+  }
+
+  // ---- maintenance, blocked device, live style, forced reload ----
+  const over=document.createElement('div');over.id='mnt';over.setAttribute('role','alert');document.body.appendChild(over);
+  ['pointerdown','click'].forEach(n=>over.addEventListener(n,e=>e.stopPropagation()));
+  let mnt={};try{mnt=JSON.parse(LS.nsmnt||'{}');}catch(e){}
+  function gate(){
+    const msg=LS.nsadm==='1'?'':LS.nsblk?'This device has been blocked from NightStar.':mnt.on?(mnt.text||'NightStar is being updated. Come back soon.'):'';
+    over.textContent='';over.classList.toggle('on',!!msg);
+    if(msg){const d=document.createElement('div'),b=document.createElement('b');b.textContent='NightStar';d.append(b,msg);over.append(d);}
+  }
+  gate();
+  const live=document.createElement('style');live.id='ns-live';document.head.appendChild(live);live.textContent=LS.nscss||'';
+  function style(css){LS.nscss=css||'';live.textContent=css||'';}
+  async function reloadIf(v){
+    if(!v||LS.nsrl===v)return;LS.nsrl=v;if(Date.now()-+v.split('.')[0]>6e5||/[?&]code=/.test(location.search))return;
+    try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+      if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();}catch(e){}
+    location.reload();
+  }
+
+  // ---- anonymous reporting ----
+  function device(){const u=navigator.userAgent;if(/iPhone|iPod/.test(u))return 'iphone';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/Android/i.test(u))return 'android';return 'laptop';}
+  const seen=new Set();
+  function hash(x){let h=2166136261;for(const c of x.toLowerCase())h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return 's'+h.toString(36);}
+  const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  window.nsReport=async function(t,reason,mode){
+    const title=cut(t.title,200),artist=cut(t.artist,200);if(!title)return;
+    const id=hash(title+'|'+artist+'|'+reason);if(seen.has(id))return;seen.add(id);
+    const c=await ready;if(!c)return;const {F,db}=c;
+    F.setDoc(F.doc(db,'songs',id),{title,artist,reason:cut(reason,80),mode:cut(mode,20),last:F.serverTimestamp(),count:F.increment(1)},{merge:true}).catch(()=>{});
+  };
+  const played=new Set();
+  async function nsPlay(t){
+    const title=cut(t.title,200),artist=cut(t.artist,200);if(!title)return;
+    const id=hash(title+'|'+artist);if(played.has(id))return;played.add(id);
+    const c=await ready;if(!c)return;const {F,db}=c;
+    F.setDoc(F.doc(db,'plays',id),{title,artist,last:F.serverTimestamp(),count:F.increment(1)},{merge:true}).catch(()=>{});
+  }
+  const _gp=gPlay;gPlay=function(o){_gp(o);if(S.words.length)nsPlay(S.track);};
+  const _ly=lyrics;
+  lyrics=async function(t,again,pre){
+    await _ly(t,again,pre);
+    if(!pre&&t&&t.id===S.track.id&&S.words.length)nsPlay(t);
+    if(!pre&&!again&&t&&t.id===S.track.id)setTimeout(()=>{if(S.track.id===t.id&&!S.words.length)nsReport(t,'no lyrics','spotify');},12000);
+  };
+  ready.then(c=>{
+    if(!c)return;const {F,db}=c;
+    let id=LS.nsid;if(!id){id=rid(20);LS.nsid=id;}
+    F.setDoc(F.doc(db,'visits',id),{device:device(),last:F.serverTimestamp(),opens:F.increment(1)},{merge:true}).catch(e=>console.warn('visit',e.code||e));
+    const today=dayKey(new Date()),fresh=LS.nsday!==today;
+    F.setDoc(F.doc(db,'days',today),{people:F.increment(fresh?1:0),opens:F.increment(1)},{merge:true}).then(()=>{LS.nsday=today;}).catch(e=>console.warn('day',e.code||e));
+    F.onSnapshot(F.doc(db,'config','app'),s=>{if(s.metadata.fromCache&&!s.exists())return;const d=s.exists()?s.data():{};flags=d.flags||{};LS.nsflags=JSON.stringify(flags);applyFlags();announce(d.announcement);
+      mnt=d.maintenance||{};LS.nsmnt=JSON.stringify(mnt);gate();style(d.css);reloadIf(d.reload);},e=>console.warn('config',e.code||e));
+    F.onSnapshot(F.doc(db,'blocked',id),s=>{if(s.metadata.fromCache&&!s.exists())return;LS.nsblk=s.exists()?'1':'';gate();},e=>console.warn('blocked',e.code||e));
+  });
+
+  // ---- request access ----
+  const send=document.createElement('button');send.id='rqs';send.className='b w';send.textContent='Send request to bazzi';
+  const note=document.createElement('div');note.className='hint';note.textContent='Your name and email are only used to add you to NightStar.';
+  const waRow=$('rqw').parentElement;if(ON){waRow.before(send,note);$('rqw').classList.remove('w');}
+  let st='',unsub=null;
+  const TXT={sent:'Request status: Sent. Waiting for bazzi to approve.',approved:'Request status: Approved ✓ You can log in with Spotify now.',removed:'Your earlier request is no longer on the list. You can send it again.'};
+  function paint(){
+    if($('need').classList.contains('open')&&st)$('rqh').textContent=TXT[st]+(reply?' Message from bazzi: '+reply:'');
+    const same=LS.rqsent&&LS.rqsent===$('rqe').value.trim().toLowerCase();
+    send.disabled=!!(same&&(st==='sent'||st==='approved'));
+    send.textContent=same&&st==='approved'?'Approved ✓':same&&st==='sent'?'Request sent ✓':'Send request to bazzi';
+  }
+  const rb=document.createElement('div');rb.id='rep';rb.setAttribute('role','status');document.body.appendChild(rb);
+  let reply='';rb.addEventListener('pointerdown',e=>e.stopPropagation());rb.onclick=()=>{LS.nsrep=reply;rb.classList.remove('on');};
+  function showReply(){
+    const t=reply?'Message from bazzi: '+reply:st==='approved'?'Your request was approved ✓ You can log in with Spotify now.':'';
+    const key=reply||(st==='approved'?'ok':'');
+    if(!t||LS.nsrep===key){rb.classList.remove('on');return;}
+    rb.textContent=t;const s=document.createElement('small');s.textContent='Tap to dismiss';rb.append(s);rb.classList.add('on');
+    rb.onclick=()=>{LS.nsrep=key;rb.classList.remove('on');};
+  }
+  async function watch(){
+    const id=LS.rqid;if(!id)return;const c=await ready;if(!c)return;const {F,db}=c;
+    if(unsub)unsub();
+    unsub=F.onSnapshot(F.doc(db,'reqstatus',id),s=>{if(LS.rqid!==id||s.metadata.fromCache&&!s.exists())return;st=!s.exists()?'removed':s.data().status==='approved'?'approved':'sent';reply=s.exists()&&s.data().reply||'';paint();showReply();},e=>console.warn('status',e.code||e));
+  }
+  let busy=false;
+  async function submit(){
+    const name=$('rqn').value.trim(),email=$('rqe').value.trim().toLowerCase();
+    if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('rqh').textContent='Put in your name and a valid Spotify email first.';return false;}
+    if(busy||(LS.rqsent===email&&(st==='sent'||st==='approved')))return true;
+    busy=true;send.disabled=true;send.textContent='Sending…';
+    try{
+      const c=await later(ready,10000);if(!c)throw new Error('offline');const {F,db}=c,id=rid(24),b=F.writeBatch(db);
+      b.set(F.doc(db,'requests',id),{name:cut(name,80),email:cut(email,120),at:F.serverTimestamp()});
+      b.set(F.doc(db,'reqstatus',id),{status:'waiting'});
+      await later(b.commit(),10000);
+      LS.rqid=id;LS.rqsent=email;st='sent';watch();paint();busy=false;return true;
+    }catch(e){busy=false;paint();$('rqh').textContent='Could not send it. Check your connection, or use WhatsApp.';return false;}
+  }
+  send.onclick=submit;
+  if(ON)$('rqw').addEventListener('click',()=>{if($('rqn').value.trim()&&$('rqe').value.trim())submit();});
+  const _sn=showNeed;showNeed=function(on){if(on&&off('request'))return;_sn(on);if(on)paint();};
+  window.hideNeedBox=()=>showNeed(false);
+  $('rqe').addEventListener('input',paint);
+  watch();
+
+  // ---- admin panel (the data is protected by firestore.rules, not by this screen) ----
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+  const btn=(text,fn,cls)=>{const b=el('button',cls,text);b.onclick=fn;return b;};
+  const adm=el('div');adm.id='adm';document.body.appendChild(adm);
+  ['pointerdown','click','keydown'].forEach(n=>adm.addEventListener(n,e=>e.stopPropagation()));
+  let A=null,auth=null,user=null,subs=[],tab='req',authReady=null,setBtn=null;
+  const isAdmin=u=>!!(u&&u.email&&u.emailVerified&&ADMIN&&u.email.toLowerCase()===ADMIN);
+  const stop=()=>{subs.forEach(f=>f());subs=[];};
+  const loadAuth=()=>authReady||(authReady=Promise.all([ready,import(CDN+'firebase-auth.js')]).then(([c,mod])=>{
+    if(!c)throw new Error('offline');A=mod;auth=A.getAuth(c.app);
+    return new Promise(res=>A.onAuthStateChanged(auth,async u=>{
+      if(u&&!isAdmin(u)){await A.signOut(auth);if(adm.classList.contains('open'))signIn('That Google account is not the admin.');res();return;}
+      user=u;
+      if(u){LS.nsadm='1';gate();}
+      if(u){LS.nsadm='1';window.nsLogs&&nsLogs.allow();if(setBtn)setBtn.style.display='';if(adm.classList.contains('open'))dash(c);}
+      else{stop();if(setBtn)setBtn.style.display='none';}
+      res();
+    }));
+  }).catch(e=>{authReady=null;throw e;}));
+  function frame(title,...right){adm.textContent='';const w=el('div','w'),h=el('header'),a=el('div','acts');a.append(...right);h.append(el('h2','',title),a);w.append(h);adm.append(w);return w;}
+  const close=()=>{adm.classList.remove('open');stop();if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search);};
+  function signIn(msg){
+    stop();const w=frame('Admin',btn('Close',close)),card=el('div','card');
+    const g=btn('Sign in with Google',()=>{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+      A.signInWithPopup(auth,p).catch(e=>{err.textContent='Sign-in did not finish ('+(e.code||e.message)+'). If you opened NightStar from your home screen, try it in Safari or Chrome.';});},'p');
+    const err=el('p','err',msg||'');card.append(el('p','','Only the owner of NightStar can sign in here.'),g,err);w.append(card);
+  }
+  async function open(){
+    adm.classList.add('open');
+    if(!ON||!ADMIN){const w=frame('Admin',btn('Close',close));w.append(el('div','card','Admin login is not set up yet. Fill in NS_CONFIG at the top of index.html (see SETUP.md).'));return;}
+    frame('Admin',btn('Close',close)).append(el('div','card','Loading…'));
+    try{await loadAuth();}catch(e){frame('Admin',btn('Close',close)).append(el('div','card err','Could not reach Google. Check your connection and try again.'));return;}
+    if(!adm.classList.contains('open'))return;
+    if(isAdmin(user))dash(await ready);else if(!adm.querySelector('.err')||!adm.querySelector('.err').textContent)signIn();
+  }
+  const when=t=>t&&t.toDate?t.toDate().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'just now';
+  let known=null,alerts=true,actx=null,toast='';
+  const chime=()=>{try{navigator.vibrate&&navigator.vibrate(200);if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.25);}catch(e){}};
+  adm.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}});
+  const csvCell=v=>{v=String(v||'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+  // GitHub: the token stays on this device only, it is never written into the app
+  const ghRepo=()=>LS.nsrepo||(/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]+'/'+(location.pathname.split('/').filter(x=>x&&!x.endsWith('.html'))[0]||location.hostname):'');
+  async function gh(path,opt){
+    const r=await fetch('https://api.github.com/repos/'+ghRepo()+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+(LS.nsgh||''),Accept:'application/vnd.github+json'}}));
+    if(!r.ok)throw new Error(r.status===401?'GitHub token is wrong or expired':r.status===403||r.status===404?'Token cannot write to this repo (check Contents: Read and write)':'GitHub error '+r.status);
+    return r.json();
+  }
+  const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));return btoa(s);};
+  async function publish(content,message){
+    const cur=await gh('/contents/index.html');
+    await gh('/contents/index.html',{method:'PUT',body:JSON.stringify({message,content,sha:cur.sha})});
+  }
+  function check(text){   // refuse a file that would break the app or lock you out
+    if(!/<\/html>\s*$/i.test(text))return 'This file looks cut off (it does not end with </html>).';
+    const doc=new DOMParser().parseFromString(text,'text/html');
+    for(const s of doc.querySelectorAll('script:not([src])')){if(s.type&&s.type!=='text/javascript')continue;try{new Function(s.textContent);}catch(e){if(e.name==='SyntaxError')return 'This file has a code error: '+e.message;}}
+    if(!doc.getElementById('setup'))return 'This does not look like NightStar.';
+    if(!text.includes('NS_CONFIG')||!text.includes('window.nsAdmin='))return 'This file has no admin panel in it. Publishing it would remove your panel.';
+    return '';
+  }
+  function dash(c){
+    stop();const {F,db}=c;
+    const w=frame('NightStar admin',btn('Live logs',()=>{window.nsLogs&&nsLogs.toggle();close();}),btn('Sign out',()=>{delete LS.nsadm;A.signOut(auth).then(()=>{window.nsLogs&&nsLogs.deny();gate();close();});}),btn('Close',close));
+    const note=el('div','toast',toast);note.style.display=toast?'':'none';note.onclick=()=>{toast='';tab='req';dash(c);};
+    const nav=el('nav'),body=el('div');body.style.cssText='display:flex;flex-direction:column;gap:10px';w.append(note,nav,body);
+    const tabs={};[['req','Requests'],['vis','Visitors'],['song','Songs'],['ctl','Control'],['upd','Update app']].forEach(([k,t])=>{tabs[k]=btn(t,()=>{tab=k;if(k==='req')toast='';dash(c);},k===tab?'on':'');nav.append(tabs[k]);});
+    const fail=e=>{body.textContent='';body.append(el('div','card err','Could not load ('+(e.code||e.message)+'). Publish the new firestore.rules in Firebase.'));};
+    const act=p=>p.catch(e=>alert('That did not work: '+(e.code||e.message)));
+    const card=(title,...kids)=>{const d=el('div','card');if(title)d.append(el('h3','',title));d.append(...kids);return d;};
+    const row=(...kids)=>{const d=el('div','acts');d.style.marginTop='8px';d.append(...kids);return d;};
+    const ref=F.doc(db,'config','app');
+    let reqs=null,stat={},drawReq=()=>{};
+    // new request alert: watched on every tab
+    subs.push(F.onSnapshot(F.query(F.collection(db,'requests'),F.orderBy('at','desc'),F.limit(300)),s=>{
+      reqs=s.docs.map(d=>Object.assign({id:d.id},d.data({serverTimestamps:'estimate'})));
+      const fresh=known?reqs.filter(r=>!known.has(r.id)):[];known=new Set(reqs.map(r=>r.id));
+      if(fresh.length&&alerts){toast='New access request from '+fresh[0].name+'. Tap to see it.';note.textContent=toast;note.style.display='';chime();}
+      tabs.req.textContent='Requests ('+reqs.length+')';drawReq();
+    },fail));
+    if(tab==='req'){
+      drawReq=()=>{if(!reqs)return;body.textContent='';
+        const links=el('div','acts'),a=el('a','btn','Spotify dashboard ↗');a.href='https://developer.spotify.com/dashboard';a.target='_blank';a.rel='noopener';
+        links.append(a,btn('Download spreadsheet',()=>{
+          const rows=[['Name','Email','Status','Reply','Sent']].concat(reqs.map(r=>[r.name,r.email,(stat[r.id]||{}).status||'waiting',(stat[r.id]||{}).reply||'',r.at&&r.at.toDate?r.at.toDate().toISOString():'']));
+          const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'})),l=el('a');l.href=u;l.download='nightstar-requests.csv';adm.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}),
+          btn('New request alerts: '+(alerts?'on':'off'),()=>{alerts=!alerts;drawReq();}));
+        body.append(links,el('div','dim','After approving, add their email in the Spotify dashboard (User Management) too.'));
+        if(!reqs.length)body.append(el('div','card','No requests yet.'));
+        for(const r of reqs){const s=stat[r.id]||{},ok=s.status==='approved',c2=el('div','card item'),info=el('div'),top=el('div');
+          top.append(el('b','',r.name),el('span','badge'+(ok?' ok':''),ok?'Approved':'Waiting'));info.append(top,el('div','',r.email),el('div','dim',when(r.at)));
+          if(s.reply)info.append(el('div','dim','You replied: '+s.reply));
+          const doc=F.doc(db,'reqstatus',r.id),acts=el('div','acts');
+          acts.append(btn(ok?'Mark waiting':'Approve',()=>act(F.setDoc(doc,{status:ok?'waiting':'approved'},{merge:true})),ok?'':'p'),
+            btn('Reply',()=>{const t=prompt('Message for '+r.name+' (they see it inside NightStar)',s.reply||'');if(t!==null)act(F.setDoc(doc,{status:s.status||'waiting',reply:t.trim().slice(0,300)},{merge:true}));}),
+            btn('Copy email',e=>{navigator.clipboard.writeText(r.email).then(()=>{e.target.textContent='Copied';});}),
+            btn('Delete',()=>{if(confirm('Delete the request from '+r.email+'?')){const b=F.writeBatch(db);b.delete(F.doc(db,'requests',r.id));b.delete(doc);act(b.commit());}},'red'));
+          c2.append(info,acts);body.append(c2);}
+      };
+      subs.push(F.onSnapshot(F.collection(db,'reqstatus'),s=>{stat={};s.docs.forEach(d=>stat[d.id]=d.data());drawReq();},fail));
+    }else if(tab==='vis'){
+      const top=el('div'),chart=el('div'),list=el('div');for(const d of [top,chart,list])d.style.cssText='display:flex;flex-direction:column;gap:8px';body.append(top,chart,list);
+      const col=F.collection(db,'visits'),n=q=>F.getCountFromServer(q).then(s=>s.data().count);
+      const day=new Date();day.setHours(0,0,0,0);
+      const run=()=>Promise.all([n(col),n(F.query(col,F.where('last','>=',F.Timestamp.fromDate(day)))),F.getAggregateFromServer(col,{o:F.sum('opens')}).then(s=>s.data().o),...['iphone','android','laptop','ipad'].map(d=>n(F.query(col,F.where('device','==',d))))]).then(v=>{
+        if(tab!=='vis')return;top.textContent='';const g=el('div','stats');
+        ['People (devices)','Active today','Total opens','iPhone','Android','Laptop / desktop','iPad'].forEach((t,i)=>{const d=el('div','card');d.append(el('b','',String(v[i])),el('span','dim',t));g.append(d);});
+        top.append(g,row(btn('Refresh',run)));}).catch(fail);
+      run();
+      const from=new Date(day);from.setDate(from.getDate()-13);
+      subs.push(F.onSnapshot(F.query(F.collection(db,'days'),F.where(F.documentId(),'>=',dayKey(from))),s=>{
+        const by={};s.docs.forEach(d=>by[d.id]=d.data());const days=Array.from({length:14},(_,i)=>{const d=new Date(from);d.setDate(d.getDate()+i);return d;});
+        const max=Math.max(1,...days.map(d=>(by[dayKey(d)]||{}).people||0)),g=el('div','chart');
+        for(const d of days){const v=by[dayKey(d)]||{},col=el('div'),bar=el('i');bar.style.height=Math.round((v.people||0)/max*75)+'%';col.title=(v.people||0)+' people, '+(v.opens||0)+' opens';col.append(el('span','',String(v.people||0)),bar,el('span','dim',String(d.getDate())));g.append(col);}
+        chart.textContent='';chart.append(card('People per day, last 14 days',g));
+      },fail));
+      let blocked=new Set(),vis=[];
+      const draw=()=>{list.textContent='';list.append(el('h3','','Latest devices'));
+        for(const v of vis){const off=blocked.has(v.id),c2=el('div','card item'),info=el('div');
+          info.append(el('b','',v.device+' · '+v.id.slice(0,6)+(v.id===LS.nsid?' (this device)':'')),el('div','dim',v.opens+' opens · last '+when(v.last)));
+          if(off)info.append(el('span','badge','Blocked'));c2.append(info);
+          if(v.id!==LS.nsid)c2.append(btn(off?'Unblock':'Block',()=>{const d=F.doc(db,'blocked',v.id);if(off)act(F.deleteDoc(d));else if(confirm('Block this device?'))act(F.setDoc(d,{at:F.serverTimestamp()}));},off?'p':'red'));
+          list.append(c2);}};
+      subs.push(F.onSnapshot(F.query(col,F.orderBy('last','desc'),F.limit(50)),s=>{vis=s.docs.map(d=>Object.assign({id:d.id},d.data({serverTimestamps:'estimate'})));draw();},fail));
+      subs.push(F.onSnapshot(F.collection(db,'blocked'),s=>{blocked=new Set(s.docs.map(d=>d.id));draw();},fail));
+    }else if(tab==='song'){
+      const top=el('div'),bad=el('div');for(const d of [top,bad])d.style.cssText='display:flex;flex-direction:column;gap:8px';body.append(top,bad);
+      subs.push(F.onSnapshot(F.query(F.collection(db,'plays'),F.orderBy('count','desc'),F.limit(20)),s=>{top.textContent='';top.append(el('h3','','Most played'));
+        if(s.empty)top.append(el('div','card','Nothing played yet.'));
+        s.docs.forEach((d,i)=>{const r=d.data(),c2=el('div','card item'),info=el('div');info.append(el('b','',(i+1)+'. '+r.title),el('div','dim',r.artist||''));c2.append(info,el('span','badge ok',r.count+'×'));top.append(c2);});},fail));
+      subs.push(F.onSnapshot(F.query(F.collection(db,'songs'),F.orderBy('last','desc'),F.limit(200)),s=>{bad.textContent='';bad.append(el('h3','','No lyrics or failed'));
+        if(s.empty)bad.append(el('div','card','No failed songs so far.'));
+        for(const d of s.docs){const r=d.data({serverTimestamps:'estimate'}),c2=el('div','card item'),info=el('div');
+          info.append(el('b','',r.title),el('div','',r.artist||''),el('div','dim',r.reason+' · '+r.mode+' · '+r.count+'× · '+when(r.last)));
+          c2.append(info,btn('Remove',()=>act(F.deleteDoc(d.ref))));bad.append(c2);}},fail));
+    }else if(tab==='ctl'){
+      let cur={},drawn=false;
+      const text=el('textarea');text.maxLength=500;text.placeholder='Message for everyone using NightStar';
+      const state=el('div','dim'),mtext=el('textarea');mtext.maxLength=300;mtext.placeholder='NightStar is being updated. Come back soon.';
+      const mstate=el('div','dim'),mb=btn('',()=>{const on=!(cur.maintenance||{}).on;if(!on||confirm('Close NightStar for everyone except you?'))act(F.setDoc(ref,{maintenance:{on,text:mtext.value.trim()}},{merge:true}));});
+      const list=el('div','card');
+      body.append(card('Announcement',text,row(btn('Send to all users',()=>{const t=text.value.trim();if(t)act(F.setDoc(ref,{announcement:{text:t,id:rid(10)}},{merge:true}));},'p'),btn('Remove',()=>{text.value='';act(F.setDoc(ref,{announcement:{text:'',id:''}},{merge:true}));})),state),
+        card('Maintenance mode',mtext,row(mb),mstate),list);
+      subs.push(F.onSnapshot(ref,s=>{cur=s.exists()?s.data():{};const a=cur.announcement||{},m=cur.maintenance||{};state.textContent=a.text?'Live now: '+a.text:'No announcement is showing.';
+        mb.textContent=m.on?'Open NightStar again':'Turn on maintenance';mb.className=m.on?'p':'red';mstate.textContent=m.on?'NightStar is CLOSED to everyone but you.':'NightStar is open.';
+        if(!drawn){text.value=a.text||'';mtext.value=m.text||'';drawn=true;}
+        list.textContent='';list.append(el('h3','','Features (on for everyone when ticked)'));
+        for(const [k,label] of FEATURES){const l=el('label','tg',label),i=el('input');i.type='checkbox';i.checked=(cur.flags||{})[k]!==false;i.onchange=()=>act(F.setDoc(ref,{flags:{[k]:i.checked}},{merge:true}));l.append(i);list.append(l);}
+      },fail));
+    }else{
+      const out=el('div','dim'),say=(t,bad)=>{out.textContent=t;out.className=bad?'err':'dim';};
+      const reloadAll=()=>F.setDoc(ref,{reload:Date.now()+'.'+rid(4)},{merge:true});
+      const repo=el('input');repo.type='text';repo.value=ghRepo();repo.placeholder='username/repository';repo.autocapitalize='off';repo.onchange=()=>{LS.nsrepo=repo.value.trim();dash(c);};
+      const tok=el('input');tok.type='password';tok.placeholder=LS.nsgh?'Token saved on this device':'Paste your GitHub token';tok.autocomplete='off';
+      body.append(card('1. Connect GitHub (once)',el('div','dim','Repository'),repo,tok,row(btn('Save token',()=>{if(tok.value.trim()){LS.nsgh=tok.value.trim();dash(c);}},'p'),btn('Forget token',()=>{delete LS.nsgh;dash(c);})),el('div','dim','The token is kept only in this browser. Never send it to anyone.')));
+      const file=el('input');file.type='file';file.accept='.html,.htm,.txt,text/html,text/plain';
+      const go=btn('Publish this file',async()=>{
+        const f=file.files[0];if(!f){say('Choose a file first.',1);return;}if(!LS.nsgh){say('Save your GitHub token first.',1);return;}
+        go.disabled=true;say('Checking the file…');
+        try{const bytes=new Uint8Array(await f.arrayBuffer()),problem=check(new TextDecoder().decode(bytes));
+          if(problem){say(problem,1);}else if(confirm('Replace your live app ('+ghRepo()+') with "'+f.name+'"?')){say('Uploading…');await publish(b64(bytes),'Update from admin panel');say('Published ✓ GitHub takes 1 to 2 minutes to show it. Then tap "Make everyone reload".');hist();}else say('Cancelled.');
+        }catch(e){say(e.message,1);}go.disabled=false;},'p');
+      body.append(card('2. Upload a new index.html',file,row(go,btn('Make everyone reload',()=>act(reloadAll().then(()=>say('Open apps are reloading now.'))))),out));
+      const hl=el('div');hl.style.cssText='display:flex;flex-direction:column;gap:8px';
+      const hist=async()=>{if(!LS.nsgh){hl.textContent='Save your token to see older versions.';return;}
+        hl.textContent='Loading…';
+        try{const list=await gh('/commits?path=index.html&per_page=8');if(tab!=='upd')return;hl.textContent='';
+          list.forEach((k,i)=>{const r=el('div','item'),info=el('div');info.append(el('b','',k.commit.message.split('\n')[0]),el('div','dim',new Date(k.commit.author.date).toLocaleString('en-GB')+(i?'':' · live now')));r.append(info);
+            if(i)r.append(btn('Restore',async()=>{if(!confirm('Put this older version back?'))return;try{say('Restoring…');const old=await gh('/contents/index.html?ref='+k.sha);await publish(old.content.replace(/\n/g,''),'Restore older version');say('Restored ✓ Wait 1 to 2 minutes.');hist();}catch(e){say(e.message,1);}}));
+            hl.append(r);});
+        }catch(e){hl.textContent=e.message;}};
+      body.append(card('3. Older versions (undo a bad update)',hl));hist();
+      const css=el('textarea');css.placeholder='#setup h1{color:#1ed760}';css.spellcheck=false;css.maxLength=20000;
+      body.append(card('Live style changes (CSS, instant, no upload)',css,row(btn('Apply to everyone',()=>act(F.setDoc(ref,{css:css.value},{merge:true})),'p'),btn('Remove all',()=>{css.value='';act(F.setDoc(ref,{css:''},{merge:true}));}))));
+      let got=false;subs.push(F.onSnapshot(ref,s=>{if(!got){css.value=(s.exists()&&s.data().css)||'';got=true;}},fail));
+    }
+  }
+  window.nsAdmin={open,configured:ON&&!!ADMIN};
+  const sheet=document.querySelector('#set .sheet'),before=[...sheet.querySelectorAll('h3')].find(e=>e.textContent==='Account');
+  setBtn=el('div','chips');setBtn.style.display='none';setBtn.append(btn('Open admin panel',()=>{openSet(false);open();}));sheet.insertBefore(setBtn,before);
+  addEventListener('hashchange',()=>{if(location.hash==='#admin')open();});
+  if(location.hash==='#admin')open();else if(ON&&LS.nsadm==='1')loadAuth().catch(()=>{});
+  applyFlags();
+}catch(e){console.warn('cloud',e);}})();
 </script>
 </body>
 </html>
