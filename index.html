@@ -178,31 +178,6 @@ body.cs-liquid #day{font-style:normal;font-weight:700;letter-spacing:.16em;text-
 body.cs-liquid #time{font-weight:800;letter-spacing:-.02em;background:linear-gradient(178deg,rgba(255,255,255,.95),rgba(255,255,255,.4));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.55);filter:none}
 @media (orientation:landscape) and (max-height:520px){.ov .box{flex-direction:row;flex-wrap:wrap;gap:8px 16px}.box h2,.box p,.box ol{flex:1 1 100%}}
 </style>
-<style>
-#tvg{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;overflow:hidden}
-#tvg.on{display:block}
-#tvg::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,transparent 55%,rgba(255,70,160,.28) 100%)}
-#tvg u{position:absolute;left:0;right:0;top:0;height:18%;background:linear-gradient(transparent,rgba(120,220,255,.09),transparent);animation:tvgroll 6s linear infinite}
-#tvg i{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,#fff 0 2px,#222 2px 5px,#ff5fa8 5px 6px,#111 6px 9px);animation:tvgstatic .8s steps(8) 1}
-#tvg b{position:absolute;left:18px;top:calc(env(safe-area-inset-top,0px) + 70px);font:700 20px ui-monospace,monospace;color:#fff;text-shadow:2px 0 #ff4fa0,-2px 0 #3fd8ff;animation:tvgplay 4s forwards}
-@keyframes tvgroll{from{transform:translateY(-100%)}to{transform:translateY(650%)}}
-@keyframes tvgstatic{0%{opacity:.85;transform:translateY(0)}50%{opacity:.5;transform:translateY(-7px)}100%{opacity:0}}
-@keyframes tvgplay{0%,80%{opacity:1}100%{opacity:0}}
-#tvg q{position:absolute;bottom:-40px;quotes:none;color:#ff7ab8;opacity:0;text-shadow:0 0 10px #ff4fa0;animation:tvgfloat linear infinite}
-#tvg q::before,#tvg q::after{content:none}
-#tvg s{position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(90deg,#3fd8ff55,#fff4,#ff4fa055);opacity:0;animation:tvgtrack 9s infinite}
-#tvg em{position:absolute;top:0;bottom:0;left:22%;width:1px;background:#fff7;opacity:0;animation:tvgscratch 3.3s steps(1) infinite}
-#tvg em+em{left:71%;animation-duration:4.7s;animation-delay:-2s}
-#tvg strong{position:absolute;right:18px;top:calc(env(safe-area-inset-top,0px) + 70px);font:700 20px ui-monospace,monospace;color:#7dff9a;text-shadow:0 0 8px #2f8;animation:tvgch 12s steps(1) infinite}
-#tvg .tape{position:absolute;left:14px;bottom:28%;width:74px;height:44px;border-radius:7px;border:2px solid #ffd6e8;background:#3a1630aa;display:flex;justify-content:space-around;align-items:center}
-#tvg .tape span{width:17px;height:17px;border-radius:50%;border:3px dashed #ffd6e8;animation:tvgspin 2s linear infinite}
-@keyframes tvgfloat{0%{transform:translate(0,0) rotate(0);opacity:0}12%{opacity:.75}50%{transform:translate(22px,-50vh) rotate(20deg)}100%{transform:translate(-12px,-105vh) rotate(-20deg);opacity:0}}
-@keyframes tvgtrack{0%,86%{opacity:0;transform:translateY(0)}87%{opacity:1;transform:translateY(20vh)}94%{opacity:.7;transform:translateY(70vh)}95%,100%{opacity:0}}
-@keyframes tvgscratch{0%{opacity:0}40%{opacity:.6;transform:translateX(0)}46%{opacity:.3;transform:translateX(9px)}52%,100%{opacity:0}}
-@keyframes tvgch{0%{opacity:1}25%,100%{opacity:0}}
-@keyframes tvgspin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#tvg u,#tvg i,#tvg q,#tvg s,#tvg em{display:none}#tvg .tape span{animation:none}}
-</style>
 </head>
 <body>
 <!-- NIGHTSTAR ADMIN SETUP (keep this block in every future index.html) -->
@@ -328,28 +303,6 @@ let GUEST=LS.guest==='1',needMode=false,needSeen=false;
 const status=t=>{$('status').textContent=t};
 const problem=t=>{$('prob').textContent=t};
 function show(mode){liveMode=mode==='live';document.body.classList.toggle('live',liveMode);document.body.classList.toggle('setup',mode==='setup');layout();}
-// TV Girl songs get a retro-TV look automatically (overlay only, lyrics drawing is untouched)
-setInterval(()=>{try{
-  const t=S.track,on=!!(t&&t.id&&/(^|[,&;]\s*)tv girl(\s*[,&;]|$)/i.test(t.artist||'')),id=on?t.id:'';
-  let el=document.getElementById('tvg');
-  if(!el){if(!on)return;el=document.createElement('div');el.id='tvg';el.setAttribute('aria-hidden','true');
-    el.innerHTML='<i></i><u></u><b>\u25B6 PLAY</b><s></s><em></em><em></em><strong>CH 03</strong><div class="tape"><span></span><span></span></div>';
-    for(let n=0;n<12;n++){const h=document.createElement('q');h.textContent=n%3?'\u2665':'\u2726';   // hearts and stars drifting up
-      h.style.cssText='left:'+(n*8.3+2)+'%;font-size:'+(14+n*7%18)+'px;animation-duration:'+(7+n*5%6)+'s;animation-delay:-'+(n*1.7%9)+'s';el.appendChild(h);}
-    document.body.appendChild(el);}
-  if(el.dataset.id===id)return;el.dataset.id=id;el.className='';if(on){void el.offsetWidth;el.className='on';}
-}catch(e){}},500);
-// one button: marks the line playing now as boy (blue), girl (pink) or plain
-(()=>{const bt=document.createElement('button');bt.type='button';
-  bt.style.cssText='position:fixed;z-index:5;left:calc(env(safe-area-inset-left,0px) + 12px);top:45%;display:none;border:1px solid #fff6;border-radius:22px;padding:11px 14px;background:#0009;color:#fff;font:700 13px system-ui,sans-serif';
-  const now=()=>{const ws=S.words||[],t=position();let i=-1;while(i+1<ws.length&&ws[i+1].time<=t)i++;return i;};
-  const paint=()=>{const i=now(),show=CFG.duet!==false&&CFG.ls==='stars'&&i>=0&&!!S.track.id;bt.style.display=show?'block':'none';if(!show)return;
-    const g=duetMarks()[lineKey(i)]||S.words[i].who;bt.textContent=g==='b'?'Boy':g==='g'?'Girl':'Boy / Girl';bt.style.background=g?'rgb('+DUET[g]+')':'#0009';};
-  bt.addEventListener('pointerdown',e=>e.stopPropagation());
-  bt.onclick=e=>{e.stopPropagation();const i=now();if(i<0)return;const m=duetMarks(),k=lineKey(i),c=m[k]||S.words[i].who,n=c==='b'?'g':c==='g'?'n':'b';
-    if(n)m[k]=n;else delete m[k];try{LS['duet_'+duetId]=JSON.stringify(m);}catch(x){}paint();};
-  document.body.appendChild(bt);setInterval(()=>{try{paint();}catch(e){}},300);
-})();
 let held=0,heldId;   // small backward slips are held, so a finished line never flashes back
 const position=()=>{const p=clk.p+(clk.playing?(performance.now()-clk.t)/1000:0)+offset+LEAD;
   if(heldId===S.track.id&&p<held&&held-p<1.2)return held;heldId=S.track.id;return held=p;};
@@ -795,10 +748,14 @@ let duetId,duetMap={};
 function duetMarks(){if(duetId!==S.track.id){duetId=S.track.id;try{duetMap=JSON.parse(LS['duet_'+duetId]||'{}');}catch(e){duetMap={};}}return duetMap;}
 function lineKey(i){const ws=S.words,w=ws[i];if(w.key===undefined){let a=i,b=i;while(a>0&&ws[a-1].ln===w.ln)a--;while(b+1<ws.length&&ws[b+1].ln===w.ln)b++;
   w.key=ws.slice(a,b+1).map(q=>q.text).join(' ').toLowerCase();}return w.key;}
-const lineColour=i=>(CFG.duet!==false&&DUET[duetMarks()[lineKey(i)]||S.words[i].who])||null;
-const baseWH=()=>WH;
+const isTVGirl=()=>/(^|[,&;]\s*)tv girl(\s*[,&;]|$)/i.test((S.track&&S.track.artist)||'');
+// automatic (TV Girl only): the duet file's singer tag; otherwise
+// bracketed or quoted lines (dialogue / second voice) are pink and the main vocal is blue
+const whoSings=i=>S.words[i].who||(/^[(\["\u201C]|[)\]"\u201D]$/.test(lineKey(i))?'g':'b');
+const lineColour=i=>(CFG.duet!==false&&isTVGirl()&&DUET[whoSings(i)])||null;
+let BASE=null;              // the normal star colour while a coloured line is drawn
+const baseWH=()=>BASE||WH;
 function drawGroup(V,a,b,A,live){
-  let WH=baseWH();
   const {W,H,k,pos,d}=V,words=S.words;
   const px=i=>{const p=pt(i);return{x:p.x*W,y:p.y*H};};
   const SB=v=>v*d;
@@ -1411,6 +1368,7 @@ body.live #mini{display:block}
     x.globalAlpha=A;x.lineWidth=.9;x.shadowBlur=0;
     for(let i=a+1;i<=b;i++){
       const isH=live&&i===b,en=isH?head:px(i);
+      WH=lineColour(i)||baseWH();
       x.strokeStyle='rgba('+WH+','+(isH?.45:.12+.3*clamp(1-(b-i)/14,0,1))+')';x.beginPath();
       const js=[i-1,i-2];if(R(i*5.3)<.4)js.push(i-3);
       for(const j of js)if(j>=a){const s=px(j);x.moveTo(s.x,s.y);x.lineTo(en.x,en.y);}
@@ -1420,6 +1378,7 @@ body.live #mini{display:block}
     x.textAlign='center';x.textBaseline='middle';
     const end=live?b-1:b;
     for(let i=a;i<=end;i++){
+      WH=lineColour(i)||baseWH();
       const w=ws[i],p=px(i),rec=live?1-(b-i)/16:.4,s=live?eIO(clamp((pos-ws[i+1].time)/.9,0,1)):1;
       x.fillStyle='rgba('+WH+','+clamp(.3+.5*rec,.25,.8)+')';star(p,(3+2*R(i*9.1))*k*(1+.25*Math.sin(pos*1.6+i)));x.fill();
       const bs=bigSz(w,k,W),size=lerp(bs,12*k*CFG.size,s),yoff=lerp(28*k+bs*.5,16*k,s),al=lerp(1,clamp(.3+.45*rec,.28,.75),s);
@@ -1428,6 +1387,7 @@ body.live #mini{display:block}
       x.fillStyle='rgba('+WH+','+al+')';x.fillText(w.text,tx,Math.min(p.y+yoff,H-LB-size*.5));
     }
     if(!live){x.globalAlpha=1;return;}
+    WH=lineColour(b)||baseWH();
     const w=ws[b],ra=clamp(age/1,0,1);
     if(ra<1){x.strokeStyle='rgba('+WH+','+(.26*(1-ra))+')';x.lineWidth=1;x.beginPath();x.arc(head.x,head.y,(17+42*eOut(ra))*k,0,6.2832);x.stroke();}
     const sp=spring(age/.7),sc=.7+.3*sp;
@@ -1436,7 +1396,9 @@ body.live #mini{display:block}
     x.fillStyle='rgb('+WH+')';x.save();if(CFG.lfx>=1){x.shadowColor='rgb('+WH+')';x.shadowBlur=12*k*V.d;}
     star(head,12*k*sc);x.fill();x.beginPath();x.arc(head.x,head.y,17*k*(.9+.1*sp),0,6.2832);x.stroke();
     const bs=bigSz(w,k,W);
-    letters(w.text,head.x,Math.min(head.y+28*k+bs*.5,H-LB-bs*.5),bs,age,W);
+    const ly=Math.min(head.y+28*k+bs*.5,H-LB-bs*.5);
+    if(isFast(w)){x.font='600 '+bs+'px '+FONT;const half=x.measureText(w.text).width/2;x.fillStyle='rgb('+WH+')';drawChunks(w,clamp(head.x,half+10,Math.max(half+10,W-half-10)),ly,bs,age,0,A);}
+    else letters(w.text,head.x,ly,bs,age,W);
     x.restore();x.globalAlpha=1;
   };
 
@@ -1666,10 +1628,12 @@ body.live.pin #np{display:block}
     }
     x.save();x.globalAlpha=A;x.shadowBlur=0;x.lineWidth=.8;x.textAlign='center';x.textBaseline='middle';
     for(let i=a+1;i<=b;i++){
+      WH=lineColour(i)||baseWH();
       const isH=live&&i===b,en=isH?head:px(i),rec=live?clamp(1-(b-i)/10,0,1):.3;
       for(const j of [i-1,i-2])if(j>=a){const s=px(j);x.strokeStyle=rgba((.07+.25*rec)*(j===i-1?1:.5)*(isH?e:1));x.beginPath();x.moveTo(s.x,s.y);x.lineTo(en.x,en.y);x.stroke();}
     }
     for(let i=a;i<=(live?b-1:b);i++){
+      WH=lineColour(i)||baseWH();
       const w=ws[i],p=px(i),rec=live?clamp(1-(b-i)/14,0,1):.4,m=live?sm((pos-ws[i+1].time)/1):1;
       x.fillStyle=rgba(.3+.5*rec);star(p,(3+2*R(i*9.1))*k*(1+.18*Math.sin(pos*1.4+i)));x.fill();
       // one font size, scaled smoothly, so shrinking words never jitter
@@ -1679,6 +1643,7 @@ body.live.pin #np{display:block}
       x.fillStyle=rgba(lerp(1,.3+.45*rec,m));x.fillText(w.text,0,0);x.restore();
     }
     if(live){
+      WH=lineColour(b)||baseWH();
       const w=ws[b];
       if(e<1&&CFG.lfx>=1)comet(from,ctl,px(b),e,k);
       const ar=clamp((age-T*.75)/1.1,0,1);
@@ -1710,11 +1675,13 @@ body.live.pin #np{display:block}
     x.save();x.textAlign='center';x.textBaseline='middle';
     rows.forEach((r,n)=>{let px=(W-r.w)/2;const y=y0+n*lh;
       for(const o of r.c){const w=ws[o.i],cx=px+o.w/2;
+        WH=lineColour(o.i)||baseWH();
         if(o.i===cur){tx=cx;ty=y;act={w,cx,y};}
         else{const m=o.i<cur?sm((pos-ws[o.i+1].time)/.5):0;
           x.shadowBlur=6*d;x.shadowColor='rgba(0,0,0,.6)';x.font='700 '+size+'px '+FONT;
           x.globalAlpha=fade*enter*(o.i<cur?lerp(1,.62,m):.24);x.fillStyle='rgb('+WH+')';x.fillText(w.text,cx,y-(o.i<cur?size*.08*(1-m):0));}
         px+=o.w+gap;}});
+    WH=lineColour(cur)||baseWH();
     if(act){x.globalAlpha=fade;wave(act.w.text,act.cx,act.y-size*.08*sm(rest/.35),size,rest,14*k,d);}
     const gy=ty-size*.82;
     if(!hop||Math.abs(hop.y-gy)>H*.3)hop={x:tx,y:gy};
@@ -1726,8 +1693,9 @@ body.live.pin #np{display:block}
   const pinned=()=>CFG.cmode==='ambient'&&CFG.mini&&!!S.track.cover;
   const G=drawGroup,L=drawLines;
   drawGroup=function(V,a,b,A,live){
-    if(pinned()){if(live)ribbon(V.W,V.H,V.k,V.pos,b,performance.now());return;}
-    return (CFG.anim==='classic'?G:silk)(V,a,b,A,live);
+    const base=WH;BASE=base;
+    try{if(pinned()){if(live)ribbon(V.W,V.H,V.k,V.pos,b,performance.now());return;}
+      return (CFG.anim==='classic'?G:silk)(V,a,b,A,live);}finally{WH=base;BASE=null;}
   };
   drawLines=function(W,H,k,pos,cur,dt,now){if(pinned())return ribbon(W,H,k,pos,cur,now);return L(W,H,k,pos,cur,dt,now);};
 
@@ -1847,9 +1815,9 @@ body.live.pin #np{display:block}
   const sheet=document.querySelector('#set .sheet'),lbl=document.createElement('label');
   lbl.className='tg';lbl.innerHTML='Word-by-word sync (when available)<input type="checkbox" id="tws">';
   const h=Array.from(sheet.querySelectorAll('h3')).find(e=>e.textContent==='Lyric timing');sheet.insertBefore(lbl,h.nextSibling);
-  const ch=document.createElement('label');ch.className='tg';ch.innerHTML='Group letters on fast lyrics (Stars, Original effects)<input type="checkbox" id="tch">';
+  const ch=document.createElement('label');ch.className='tg';ch.innerHTML='Group letters on fast lyrics (Stars)<input type="checkbox" id="tch">';
   sheet.insertBefore(ch,lbl.nextSibling);
-  const du=document.createElement('label');du.className='tg';du.innerHTML='Boy / girl colours (Stars)<input type="checkbox" id="tdu">';
+  const du=document.createElement('label');du.className='tg';du.innerHTML='TV Girl blue / pink (Stars)<input type="checkbox" id="tdu">';
   sheet.insertBefore(du,ch.nextSibling);
   $('tdu').checked=CFG.duet!==false;$('tdu').onchange=e=>{CFG.duet=e.target.checked;applyCfg(1);};
   $('tch').checked=CFG.chunk!==false;$('tch').onchange=e=>{CFG.chunk=e.target.checked;applyCfg(1);};
