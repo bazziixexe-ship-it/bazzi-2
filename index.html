@@ -729,6 +729,19 @@ const themed=a=>THEMES[CFG.theme]||a;
 let SK='0,0,0';
 const LCOL=()=>{const c=CFG.lc;if(!c||c==='auto')return null;const n=parseInt(c.slice(1),16);return (n>>16&255)+','+(n>>8&255)+','+(n&255);};
 
+// fast words arrive 2-3 letters at a time (automatic; can be switched off in settings).
+// Joined scripts such as Arabic stay whole.
+function isFast(w){const n=Array.from(w.text).length;
+  return CFG.chunk!==false&&n>2&&/^[\u0020-\u024F\u2018-\u201F\u2026]+$/.test(w.text)&&(w.d<.32||n/w.d>9);}
+function drawChunks(w,cx,cy,size,age,blur,A){
+  const c=Array.from(w.text),step=c.length>5?3:2,parts=[];
+  for(let i=0;i<c.length;i+=step)parts.push(c.slice(i,i+step).join(''));
+  const gap=Math.min(.07,w.d*.6/parts.length),left=cx-x.measureText(w.text).width/2;let pre='';
+  x.save();x.textAlign='left';
+  parts.forEach((t,i)=>{const q=eOut(clamp((age-i*gap)/.14,0,1)),px=left+x.measureText(pre).width,y=cy+(1-q)*size*.22;pre+=t;
+    if(q<=0)return;x.globalAlpha=A*q;x.shadowBlur=0;x.strokeText(t,px,y);x.shadowBlur=blur;x.fillText(t,px,y);});
+  x.restore();
+}
 function drawGroup(V,a,b,A,live){
   const {W,H,k,pos,d}=V,words=S.words;
   const px=i=>{const p=pt(i);return{x:p.x*W,y:p.y*H};};
@@ -787,8 +800,11 @@ function drawGroup(V,a,b,A,live){
   x.fillStyle='rgb('+WH+')';
   for(let j=3;j>=1&&CFG.lfx>=2&&gh>.02;j--){x.globalAlpha=A*.2*gh*(1-.18*j);x.fillText(w.text,tx-j*2*k*gh,ty-j*8*k*gh);}
   x.globalAlpha=A*clamp(age/.12,0,1);
-  x.strokeStyle='rgba('+SK+',.45)';x.lineWidth=size*.14;x.lineJoin='round';x.strokeText(w.text,tx,ty);
-  x.shadowColor='rgb('+WH+')';x.shadowBlur=CFG.lfx?SB((10+10*gh)*k):0;x.fillText(w.text,tx,ty);
+  x.strokeStyle='rgba('+SK+',.45)';x.lineWidth=size*.14;x.lineJoin='round';
+  x.shadowColor='rgb('+WH+')';
+  const blur=CFG.lfx?SB((10+10*gh)*k):0;
+  if(isFast(w))drawChunks(w,tx,ty,size,age,blur,A);
+  else{x.shadowBlur=0;x.strokeText(w.text,tx,ty);x.shadowBlur=blur;x.fillText(w.text,tx,ty);}
   x.shadowBlur=0;x.globalAlpha=1;
 }
 
@@ -1769,6 +1785,9 @@ body.live.pin #np{display:block}
   const sheet=document.querySelector('#set .sheet'),lbl=document.createElement('label');
   lbl.className='tg';lbl.innerHTML='Word-by-word sync (when available)<input type="checkbox" id="tws">';
   const h=Array.from(sheet.querySelectorAll('h3')).find(e=>e.textContent==='Lyric timing');sheet.insertBefore(lbl,h.nextSibling);
+  const ch=document.createElement('label');ch.className='tg';ch.innerHTML='Group letters on fast lyrics (Stars, Original effects)<input type="checkbox" id="tch">';
+  sheet.insertBefore(ch,lbl.nextSibling);
+  $('tch').checked=CFG.chunk!==false;$('tch').onchange=e=>{CFG.chunk=e.target.checked;applyCfg(1);};
   $('tws').checked=CFG.wsync;$('tws').onchange=e=>{CFG.wsync=e.target.checked;applyCfg(1);};   // applies from the next song
   window.wordSync={search,build};
 }catch(e){console.warn('word sync',e);}})();
