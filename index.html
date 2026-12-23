@@ -743,15 +743,21 @@ function drawChunks(w,cx,cy,size,age,blur,A){
   x.restore();
 }
 // boy / girl colours for the Stars style: marked per line by the listener, remembered per song
-const DUET={b:'79,180,255',g:'255,111,181'};
+const DUET={b:'77,112,255',g:'255,45,146'};   // cover blue (boy) and cover pink (girl)
 let duetId,duetMap={};
 function duetMarks(){if(duetId!==S.track.id){duetId=S.track.id;try{duetMap=JSON.parse(LS['duet_'+duetId]||'{}');}catch(e){duetMap={};}}return duetMap;}
 function lineKey(i){const ws=S.words,w=ws[i];if(w.key===undefined){let a=i,b=i;while(a>0&&ws[a-1].ln===w.ln)a--;while(b+1<ws.length&&ws[b+1].ln===w.ln)b++;
   w.key=ws.slice(a,b+1).map(q=>q.text).join(' ').toLowerCase();}return w.key;}
 const isTVGirl=()=>/(^|[,&;]\s*)tv girl(\s*[,&;]|$)/i.test((S.track&&S.track.artist)||'');
 // automatic (TV Girl only): the duet file's singer tag; otherwise
-// bracketed or quoted lines (dialogue / second voice) are pink and the main vocal is blue
-const whoSings=i=>S.words[i].who||(/^[(\["\u201C]|[)\]"\u201D]$/.test(lineKey(i))?'g':'b');
+// bracketed or quoted lines (dialogue) are pink
+// looked-up dialogue: Lovers Rock is matched by a few key words (no times needed);
+// Not Allowed by when its sampled female voices come in (end times are estimates)
+function knownPart(i){const name=((S.track&&S.track.title)||'').toLowerCase().trim(),line=lineKey(i),t=S.words[i].time;
+  if(name==='lovers rock'){if(/how many men|you offered me/.test(line))return'b';if(/very few|foolish reason|wanted to kiss you/.test(line))return'g';}
+  if(name==='not allowed'&&((t>=0&&t<16)||(t>=71&&t<75)))return'g';
+  return'';}
+const whoSings=i=>knownPart(i)||S.words[i].who||(/^[(\["\u201C]|[)\]"\u201D]$/.test(lineKey(i))?'g':'');   // only dialogue is coloured; normal singing keeps your usual style
 const lineColour=i=>(CFG.duet!==false&&isTVGirl()&&DUET[whoSings(i)])||null;
 let BASE=null;              // the normal star colour while a coloured line is drawn
 const baseWH=()=>BASE||WH;
