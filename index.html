@@ -758,7 +758,9 @@ function knownPart(i){const name=((S.track&&S.track.title)||'').toLowerCase().tr
   if(name==='not allowed'&&((t>=0&&t<16)||(t>=71&&t<75)))return'g';
   return'';}
 const whoSings=i=>knownPart(i)||S.words[i].who||(/^[(\["\u201C]|[)\]"\u201D]$/.test(lineKey(i))?'g':'');   // only dialogue is coloured; normal singing keeps your usual style
-const lineColour=i=>(CFG.duet!==false&&isTVGirl()&&DUET[whoSings(i)])||null;
+const lineColour=()=>null;   // Stars keeps its own colours; blue / pink belongs to the duet animation
+// duet animation: the known part if there is one, otherwise lines take turns
+const duetPart=i=>(isTVGirl()&&whoSings(i))||(S.words[i].ln%2?'g':'b');
 let BASE=null;              // the normal star colour while a coloured line is drawn
 const baseWH=()=>BASE||WH;
 function drawGroup(V,a,b,A,live){
@@ -919,6 +921,38 @@ function motes(W,H,dt,now){shoot(W,H,dt);
   x.restore();
 }
 let lastT=performance.now();
+// TV Girl dialogue: blue lines from the left, pink lines from the right, words lighting up in turn
+function drawDialogue(W,H,pos,cur){
+  const ws=S.words,ease=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),3);
+  const first=i=>{while(i>0&&ws[i-1].ln===ws[i].ln)i--;return i;},last=i=>{while(i+1<ws.length&&ws[i+1].ln===ws[i].ln)i++;return i;};
+  const lines=[{a:first(cur),b:last(cur)}];
+  while(lines.length<3&&lines[0].a>0){const e=lines[0].a-1;if(ws[lines[0].a].time-ws[e].time>8)break;lines.unshift({a:first(e),b:e});}
+  const now=lines.length-1,next=lines[now].b+1;
+  if(next<ws.length&&ws[next].time-pos<6)lines.push({a:next,b:last(next)});
+  const size=Math.round(Math.max(20,Math.min(34,W*.062))*CFG.size),lh=size*1.3,pad=Math.max(18,W*.06),max=W*.8;
+  x.save();x.font='800 '+size+'px system-ui,sans-serif';x.textAlign='left';x.textBaseline='middle';
+  const space=x.measureText(' ').width;
+  lines.forEach(l=>{l.rows=[{c:[],w:0}];for(let i=l.a;i<=l.b;i++){const w=x.measureText(ws[i].text).width;let r=l.rows[l.rows.length-1];
+    if(r.c.length&&r.w+space+w>max){r={c:[],w:0};l.rows.push(r);}r.w+=(r.c.length?space:0)+w;r.c.push({i,w});}
+    l.h=l.rows.length*lh+size*.7;l.rows.forEach(r=>{if(r.c.length&&/[\u0590-\u08FF]/.test(ws[r.c[0].i].text))r.c.reverse();});});
+  // keep the line being spoken in the middle; sliding in makes the change of line smooth
+  const enter=ease((pos-ws[lines[now].a].time)/.45);
+  let y=H*.5-lines[now].h/2+(1-enter)*(now?lines[now-1].h:0);
+  for(let n=0;n<now;n++)y-=lines[n].h;
+  lines.forEach((l,n)=>{
+    const who=duetPart(l.a),col='rgb('+DUET[who]+')',right=who==='g',active=n===now;
+    const slide=active?enter:n<now?1:0,dx=(right?12:-12)*(1-slide),alpha=active?.3+.7*enter:n<now?.5:.25;
+    l.rows.forEach((r,k)=>{let px=right?W-pad-r.w:pad;const ry=y+k*lh+lh/2;
+      r.c.forEach((o,j)=>{const w=ws[o.i],q=n<now?1:active?ease((pos-w.time)/.35):0;
+        x.shadowBlur=0;x.globalAlpha=alpha*.35*(1-q);x.fillStyle='#fff';if(q<1)x.fillText(w.text,px+dx,ry+8*(1-q));
+        x.globalAlpha=alpha*q;x.fillStyle=col;x.shadowColor=col;x.shadowBlur=active?14:0;if(q>0)x.fillText(w.text,px+dx,ry+8*(1-q));
+        px+=o.w+space;});
+      if(active&&k===l.rows.length-1){x.globalAlpha=alpha;x.fillStyle=col;x.shadowColor=col;x.shadowBlur=10;x.fillText('\u2726',right?Math.min(W-size*.8,px-space+4):px,ry);}
+    });
+    y+=l.h;
+  });
+  x.restore();
+}
 function draw(){
   requestAnimationFrame(draw);
   if(!liveMode)return;
@@ -943,6 +977,7 @@ function draw(){
   x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
   if(CFG.fx||CFG.anim!=='classic')motes(W,H,dt,now);
   if(window.noLyr&&window.noLyr(W,H,k,dt,now))return;
+  if(CFG.duetAnim&&cur>=0){drawDialogue(W,H,pos,cur);return;}
   if(CFG.ls==='lines'){drawLines(W,H,k,pos,cur,dt,now);return;}
   if(cur<0)return;
   const w=words[cur],age=pos-w.time;
@@ -1823,9 +1858,9 @@ body.live.pin #np{display:block}
   const h=Array.from(sheet.querySelectorAll('h3')).find(e=>e.textContent==='Lyric timing');sheet.insertBefore(lbl,h.nextSibling);
   const ch=document.createElement('label');ch.className='tg';ch.innerHTML='Group letters on fast lyrics (Stars)<input type="checkbox" id="tch">';
   sheet.insertBefore(ch,lbl.nextSibling);
-  const du=document.createElement('label');du.className='tg';du.innerHTML='TV Girl blue / pink (Stars)<input type="checkbox" id="tdu">';
+  const du=document.createElement('label');du.className='tg';du.innerHTML='Blue &amp; pink duet animation<input type="checkbox" id="tdu">';
   sheet.insertBefore(du,ch.nextSibling);
-  $('tdu').checked=CFG.duet!==false;$('tdu').onchange=e=>{CFG.duet=e.target.checked;applyCfg(1);};
+  $('tdu').checked=!!CFG.duetAnim;$('tdu').onchange=e=>{CFG.duetAnim=e.target.checked;applyCfg(1);};
   $('tch').checked=CFG.chunk!==false;$('tch').onchange=e=>{CFG.chunk=e.target.checked;applyCfg(1);};
   $('tws').checked=CFG.wsync;$('tws').onchange=e=>{CFG.wsync=e.target.checked;applyCfg(1);};   // applies from the next song
   window.wordSync={search,build};
