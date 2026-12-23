@@ -297,7 +297,7 @@ const CLIENT_ID='31078ba5f56549e4816187305ba6553e';   // Spotify app Client ID (
 const S={track:{id:''},words:[],seed:0};
 const clk={t:performance.now(),p:0,playing:false};   // playback clock, re-anchored on every poll
 const LEAD=.15;                                       // show words a hair early so the pop lands on the beat
-let offset=parseFloat(LS.offset||'0')||0, token='', expires=0, running=false, liveMode=false;
+let offset=0, token='', expires=0, running=false, liveMode=false;
 let GUEST=LS.guest==='1',needMode=false,needSeen=false;
 
 const status=t=>{$('status').textContent=t};
@@ -364,12 +364,7 @@ async function poll(){
   if(it.id!==S.track.id)ages.length=0;   // never reuse the previous song's timing samples
   let pe=prog;
   if(playing){
-    pe=prog+(got-sent)/2000;
-    if(j.timestamp>0){
-      const age=(wall-j.timestamp)/1000;
-      ages.push(age);if(ages.length>8)ages.shift();
-      if(ages.length>=3){const m=Math.min(...ages);if(m>-5&&m<6)pe=prog+Math.min(.6,Math.max(0,age-(m-.12)));}
-    }
+    pe=prog+(got-sent)/2000;   // Spotify's position plus half the round trip
   }
   const newTrack=it.id!==S.track.id;
   const predicted=clk.p+(clk.playing?(got-clk.t)/1000:0);
@@ -412,21 +407,38 @@ async function lyrics(t,again,pre){
   let lrc=pick(g1)||pick(g2);
   
   if(!lrc){
-    for(const [qi,q] of [{track_name:t.title,artist_name:t.artist},{track_name:clean(t.title),artist_name:t.artist},{q:clean(t.title)+' '+t.artist}].entries()){
+    const norm=x=>(x||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]/gu,'');
+    const like=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a.includes(b)||b.includes(a));};
+    const title=clean(t.title).replace(/\s+(feat|ft)\.?\s.*$/i,'');
+    for(const [qi,q] of [{track_name:t.title,artist_name:t.artist},{track_name:title,artist_name:t.artist},{q:title+' '+t.artist},{track_name:title},{q:title}].entries()){
       const list=qi===0?g3:await get('search',q);
-      if(Array.isArray(list)){
-        const d=o=>Math.abs((o.duration||0)-t.dur);
-        const hits=list.filter(o=>pick(o)).sort((a,b)=>d(a)-d(b));
-        if(hits[0]&&d(hits[0])<4){lrc=hits[0].syncedLyrics;break;}
-      }
+      if(!Array.isArray(list))continue;
+      const d=o=>Math.abs((o.duration||0)-t.dur);
+      // right title + artist may differ by 8s; a different artist spelling (Arabic/English) only by 2s
+      const hits=list.filter(o=>pick(o)&&like(clean(o.trackName),title)&&d(o)<(like(o.artistName,t.artist)?8:2)).sort((a,b)=>d(a)-d(b));
+      if(hits[0]){lrc=hits[0].syncedLyrics;break;}
+    }
+    // second source: lrcmux line timing (searches other providers) when LRCLIB has nothing
+    if(!lrc){
+      const c=new AbortController(),tm=setTimeout(()=>c.abort(),7000);
+      try{
+        const r=await fetch('https://api.lrcmux.dev/get?'+new URLSearchParams({artist:t.artist,title,duration:dur,level:'line',format:'json'}),{signal:c.signal});
+        const j=r.ok?await r.json():null,k=(j&&j.track)||{};
+        if(j&&Array.isArray(j.lines)&&(!k.title||like(clean(k.title),title))&&(!k.duration||Math.abs(k.duration-t.dur)<8)){
+          const tag=ms=>'['+Math.floor(ms/60000)+':'+((ms%60000)/1000).toFixed(2).padStart(5,'0')+']';
+          const rows=j.lines.filter(l=>!l.isBg).map(l=>[l.start!==undefined?l.start:l.words&&l.words[0]&&l.words[0].start,l.text||(l.words||[]).map(w=>String(w.text).trim()).join(' ')]).filter(x=>isFinite(x[0])&&x[1]);
+          if(rows.some(x=>x[0]>0))lrc=rows.map(x=>tag(x[0])+x[1]).join('\n');
+        }
+      }catch(e){}finally{clearTimeout(tm);}
     }
   }
   if(!lrc&&failed&&!again){await sleep(1500);if(pre||t.id===S.track.id)return lyrics(t,true,pre);return;}
-  if(pre){LC[t.id]=parse(lrc||'');return;}
+  if(pre){if(lrc||!failed)LC[t.id]=parse(lrc||'');return;}
   if(t.id!==S.track.id)return;
-  S.words=LC[t.id]=parse(lrc||'');
+  S.words=parse(lrc||'');if(lrc||!failed)LC[t.id]=S.words;
   S.noLyrics=!S.words.length;
-  status(S.noLyrics?'':'');
+  status(!S.noLyrics?'':failed?'Lyrics server not responding, replay the song to retry':'No timed lyrics found for this song');
+  if(S.noLyrics)setTimeout(()=>{if(t.id===S.track.id)status('')},4000);
 }
 // LRCLIB only times whole lines. Words are spread across the sung part of each line by syllable count;
 // the last word starts late and is held until the next line, which is what makes line-ending words big.
@@ -439,6 +451,7 @@ function parse(text){
     if(!txt||/^[♪♫♬\s.\-–—]*$/.test(txt))continue;
     for(const m of tags)raw.push([parseFloat(m[1])*60+parseFloat(m[2]),txt]);
   }
+  const om=text.match(/\[offset:\s*([+-]?\d+)\s*\]/i);if(om)raw.forEach(r=>r[0]=Math.max(0,r[0]-om[1]/1000));
   raw.sort((a,b)=>a[0]-b[0]);
   const out=[];let gs=0,count=0;
   raw.forEach((ln,i)=>{
@@ -1105,8 +1118,8 @@ async function playTrack(t){
 $('bsync').onclick=()=>{   // tap the instant you HEAR a line start: the app measures its own delay and fixes it
   bump();const ws=S.words,pr=position();let best=null;
   for(let i=0;i<ws.length;i++)if(!i||ws[i-1].ln!==ws[i].ln){const e=ws[i].time+.18-pr;if(best===null||Math.abs(e)<Math.abs(best))best=e;}
-  if(best===null||Math.abs(best)>1.5){flash('Tap SYNC right when a line starts being sung');return;}
-  nudge(best*.8);
+  if(best===null||Math.abs(best)>4){flash('Tap SYNC right when a line starts being sung');return;}
+  nudge(best);
 };
 let lastTap=0;document.addEventListener('pointerdown',()=>{if(!document.body.classList.contains('rec'))return;const n=performance.now();if(n-lastTap<400){document.body.classList.remove('rec');showCtl(true);}lastTap=n;});
 $('bsearch').onclick=openSearch;$('sx').onclick=closeSearch;
@@ -1406,9 +1419,9 @@ body.live #mini{display:block}
   // ---- sync: timing is saved per song; new songs start from your last setting ----
   const showLbl=()=>{$('offv').textContent=(offset>=0?'+':'')+offset.toFixed(2)+'s';};
   const _sc=showCard;
-  showCard=function(){const sv=parseFloat(LS['off_'+S.track.id]);offset=isNaN(sv)?(parseFloat(LS.lastoff)||0):sv;showLbl();_sc();};
+  showCard=function(){const sv=parseFloat(LS['off_'+S.track.id]);offset=isNaN(sv)?0:sv;showLbl();_sc();};
   nudge=function(d){
-    offset=d===0?0:offset+d;try{LS['off_'+S.track.id]=offset;LS.lastoff=offset;}catch(e){}
+    offset=d===0?0:offset+d;try{LS['off_'+S.track.id]=offset;}catch(e){}
     showLbl();status('Timing '+(offset>=0?'+':'')+offset.toFixed(2)+'s, saved for this song');
     clearTimeout(stT);stT=setTimeout(()=>{if(S.words.length)status('')},1800);
   };
@@ -1921,7 +1934,7 @@ function isAr(t){return CFG.arabic&&AR.test(t);}
       for(b=a+1;b<out.length&&out[b].ln===out[a].ln;b++);
       const line=out.slice(a,b);if(!line.some(w=>AR.test(w.text)))continue;
       const start=line[0].time,next=b<out.length?out[b].time:start+8,wt=line.map(w=>weight(w.text)),tot=wt.reduce((p,q)=>p+q,0);
-      const sung=Math.min((next-start)*.92,tot*.3+.8,9);let acc=0;
+      const letters=line.reduce((p,w)=>p+w.text.replace(/[\u064B-\u065F\u0670\u0640\s]/g,'').length,0),sung=Math.min((next-start)*.9,letters*.16+.6,8);let acc=0;
       line.forEach((w,i)=>{w.time=start+sung*acc/tot;w.d=sung*wt[i]/tot;acc+=wt[i];});
       const last=line[line.length-1];last.lineEnd=Math.min(next,start+sung+1.5);last.d=Math.max(.25,last.lineEnd-last.time);
     }
@@ -1954,7 +1967,7 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
 @media (max-height:430px){#bts{gap:4px}#bm div{padding:2px 6px}#bts canvas{height:26px!important}#bnow{padding:3px 8px}}`;
   document.head.appendChild(css);
   const p=document.createElement('div');p.id='bts';
-  p.innerHTML='<header><span>nightstar@runtime</span><small>BUILT BY @baeziix · up <em id="bup">00:00</em></small><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>ping<b id="m3">–</b></div><div>bass<b id="m4">–</b></div></div><div id="bnow"><b id="bsg">no track</b><div id="bln">waiting for music…</div><div id="bpr"><i></i></div></div><div id="bgs"><label><span>bass</span><canvas id="bgr" width="200" height="42"></canvas></label><label><span>word timing</span><canvas id="bdr" width="200" height="42"></canvas></label></div><div id="bfl"></div><div id="bl"></div>';
+  p.innerHTML='<header><span>nightstar@runtime</span><small>ADMIN BAZZI · up <em id="bup">00:00</em></small><button aria-label="Close">✕</button></header><div id="bm"><div>fps<b id="m1">–</b></div><div>clock<b id="m2">–</b></div><div>ping<b id="m3">–</b></div><div>bass<b id="m4">–</b></div></div><div id="bnow"><b id="bsg">no track</b><div id="bln">waiting for music…</div><div id="bpr"><i></i></div></div><div id="bgs"><label><span>bass</span><canvas id="bgr" width="200" height="42"></canvas></label><label><span>word timing</span><canvas id="bdr" width="200" height="42"></canvas></label></div><div id="bfl"></div><div id="bl"></div>';
   document.documentElement.appendChild(p);
   const $b=id=>p.querySelector(id),box=$b('#bl'),g=$b('#bgr').getContext('2d');
   let paused=false;const log=(tag,cls,msg)=>{if(paused)return;const r=document.createElement('p');r.className=cls;const t=document.createElement('i');t.textContent=(performance.now()/1000).toFixed(3)+' ';const u=document.createElement('u');u.textContent=tag;r.append(t,u,msg);box.appendChild(r);while(box.children.length>120)box.firstChild.remove();};
@@ -1974,7 +1987,7 @@ html.bts body{position:fixed!important;left:8px!important;top:21vh!important;wid
     let gpu='unavailable';try{const x=document.createElement('canvas').getContext('webgl'),i=x.getExtension('WEBGL_debug_renderer_info');gpu=x.getParameter(i?i.UNMASKED_RENDERER_WEBGL:x.RENDERER);}catch(e){}
     const code=[...document.scripts].reduce((n,x)=>n+x.textContent.split('\n').length,0);
     let kb=0;try{for(const k in localStorage)if(localStorage.hasOwnProperty(k))kb+=(k.length+localStorage[k].length)/1024;}catch(e){}
-    ['NightStar runtime, designed and built by bazzi','modules '+document.scripts.length+' · '+code.toLocaleString('en-GB')+' lines of JavaScript',
+    ['NightStar runtime · admin bazzi','modules '+document.scripts.length+' · '+code.toLocaleString('en-GB')+' lines of JavaScript',
      'screen '+innerWidth+'x'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(navigator.hardwareConcurrency||'?')+' cores','gpu '+gpu,
      'storage '+kb.toFixed(1)+'KB · '+(navigator.onLine?'online':'offline'),'cloud '+(window.nsAdmin&&nsAdmin.configured?'firebase configured':'not set up')].forEach(t=>log('sys','sys',t));};
   addEventListener('error',e=>log('err','err',String(e.message)));
