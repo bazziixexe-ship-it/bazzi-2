@@ -297,7 +297,7 @@ const CLIENT_ID='31078ba5f56549e4816187305ba6553e';   // Spotify app Client ID (
 const S={track:{id:''},words:[],seed:0};
 const clk={t:performance.now(),p:0,playing:false};   // playback clock, re-anchored on every poll
 const LEAD=.15;                                       // show words a hair early so the pop lands on the beat
-let offset=0, token='', expires=0, running=false, liveMode=false;
+let offset=parseFloat(LS.offset||'0')||0, token='', expires=0, running=false, liveMode=false;
 let GUEST=LS.guest==='1',needMode=false,needSeen=false;
 
 const status=t=>{$('status').textContent=t};
@@ -364,7 +364,12 @@ async function poll(){
   if(it.id!==S.track.id)ages.length=0;   // never reuse the previous song's timing samples
   let pe=prog;
   if(playing){
-    pe=prog+(got-sent)/2000;   // Spotify's position plus half the round trip
+    pe=prog+(got-sent)/2000;
+    if(j.timestamp>0){
+      const age=(wall-j.timestamp)/1000;
+      ages.push(age);if(ages.length>8)ages.shift();
+      if(ages.length>=3){const m=Math.min(...ages);if(m>-5&&m<6)pe=prog+Math.min(.6,Math.max(0,age-(m-.12)));}
+    }
   }
   const newTrack=it.id!==S.track.id;
   const predicted=clk.p+(clk.playing?(got-clk.t)/1000:0);
@@ -1419,9 +1424,9 @@ body.live #mini{display:block}
   // ---- sync: timing is saved per song; new songs start from your last setting ----
   const showLbl=()=>{$('offv').textContent=(offset>=0?'+':'')+offset.toFixed(2)+'s';};
   const _sc=showCard;
-  showCard=function(){const sv=parseFloat(LS['off_'+S.track.id]);offset=isNaN(sv)?0:sv;showLbl();_sc();};
+  showCard=function(){const sv=parseFloat(LS['off_'+S.track.id]);offset=isNaN(sv)?(parseFloat(LS.lastoff)||0):sv;showLbl();_sc();};
   nudge=function(d){
-    offset=d===0?0:offset+d;try{LS['off_'+S.track.id]=offset;}catch(e){}
+    offset=d===0?0:offset+d;try{LS['off_'+S.track.id]=offset;LS.lastoff=offset;}catch(e){}
     showLbl();status('Timing '+(offset>=0?'+':'')+offset.toFixed(2)+'s, saved for this song');
     clearTimeout(stT);stT=setTimeout(()=>{if(S.words.length)status('')},1800);
   };
