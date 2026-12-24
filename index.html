@@ -1853,28 +1853,44 @@ body.live.pin #np{display:block}
   const css=document.createElement('style');css.textContent='body.noname #ct,body.noname #ca,body.noname #np b,body.noname #np span{display:none!important}';document.head.appendChild(css);
   document.body.classList.toggle('noname',!!CFG.noName);
   $('thn').checked=!!CFG.noName;$('thn').onchange=e=>{CFG.noName=e.target.checked;document.body.classList.toggle('noname',CFG.noName);applyCfg(1);};
-  // ---- bass pulse, no microphone: tempo from ReccoBeats by Spotify ID, or tapped by the listener ----
-  const bl=document.createElement('label');bl.className='tg';bl.innerHTML='Bass pulse (no mic)<input type="checkbox" id="tbs">';
-  const tp=document.createElement('button');tp.type='button';tp.id='tapb';tp.style.cssText='display:block;width:100%;margin:6px 0;padding:12px;border-radius:12px;border:1px solid #fff5;background:#fff1;color:inherit;font:600 14px system-ui,sans-serif';
-  sheet.insertBefore(bl,hn.nextSibling);sheet.insertBefore(tp,bl.nextSibling);
-  const glow=document.createElement('div');glow.id='bass';glow.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(130% 70% at 50% 108%,rgba(150,110,255,.55),transparent 65%)';document.body.appendChild(glow);
-  const tempo={};let taps=[],bid=null;
-  const label=()=>{const q=tempo[S.track.id];tp.textContent=q&&q.bpm?Math.round(q.bpm)+' BPM. Tap with the beat to line it up':'Tap here with the beat (4 or more times)';tp.style.display=CFG.bass?'block':'none';};
-  async function look(id){
-    if(!id||tempo[id])return;tempo[id]={bpm:0,at:0};
-    try{const r=await fetch('https://api.reccobeats.com/v1/audio-features?ids='+encodeURIComponent(id)),j=await r.json(),f=(j.content||j.audio_features||[])[0];
-      if(f&&f.tempo>40&&f.tempo<240&&!tempo[id].tapped)tempo[id].bpm=f.tempo;}catch(e){}   // unavailable: tapping still works
-    label();
-  }
-  tp.onclick=()=>{const n=performance.now(),id=S.track.id;if(!id)return;if(taps.length&&n-taps[taps.length-1]>2000)taps=[];taps.push(n);if(taps.length>8)taps.shift();
-    const q=tempo[id]||(tempo[id]={bpm:0,at:0});q.at=position();
-    if(taps.length>=4){q.bpm=60000*(taps.length-1)/(taps[taps.length-1]-taps[0]);q.tapped=true;}label();};
-  const beat=()=>{let o=0;try{const q=tempo[S.track.id];
-      if(CFG.bass&&liveMode&&clk.playing&&q&&q.bpm){const n=(position()-q.at)*q.bpm/60;o=Math.exp(-5*(n-Math.floor(n)));}}catch(e){}
-    glow.style.opacity=o.toFixed(2);requestAnimationFrame(beat);};
-  setTimeout(beat,0);
-  setInterval(()=>{if(CFG.bass&&S.track.id){look(S.track.id);if(bid!==S.track.id){bid=S.track.id;taps=[];}}label();},1000);
-  $('tbs').checked=!!CFG.bass;$('tbs').onchange=e=>{CFG.bass=e.target.checked;applyCfg(1);label();};
+  // ---- play my own audio file, with a real bass boost (Web Audio low-shelf) ----
+  {const open=document.createElement('button');open.type='button';open.id='ownb';open.textContent='Play my own file (bass boost)';
+  open.style.cssText='display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #fff5;background:#fff1;color:inherit;font:600 14px system-ui,sans-serif';
+  sheet.insertBefore(open,hn.nextSibling);
+  const pick=document.createElement('input');pick.type='file';pick.accept='audio/*,.mp3,.m4a,.wav,.flac';pick.id='ownf';pick.style.display='none';document.body.appendChild(pick);
+  const box=document.createElement('div');box.id='own';
+  box.style.cssText='position:fixed;z-index:8;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:none;padding:12px;border-radius:16px;background:#111c;color:#fff;font:600 13px system-ui,sans-serif';
+  box.innerHTML='<div style="display:flex;gap:8px"><input id="ownn" placeholder="Artist - Title" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:0;font-size:16px"><button id="owns">Find lyrics</button></div><div style="display:flex;gap:8px;align-items:center;margin:8px 0"><button id="ownp">Play</button><input id="ownt" type="range" min="0" max="1000" value="0" style="flex:1"><button id="ownx">Close</button></div><label style="display:flex;gap:8px;align-items:center">Bass<input id="ownbs" type="range" min="0" max="24" value="24" style="flex:1"><span id="ownv">+24 dB</span></label>';
+  document.body.appendChild(box);
+  ['pointerdown','click','keydown'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
+  const au=new Audio();let ac,shelf,pre,deep,harm,url='',local=false,dur=0;
+  const bass=()=>{const v=+$('ownbs').value;$('ownv').textContent='+'+v+' dB';if(shelf){shelf.gain.value=v;deep.gain.value=v/4;harm.gain.value=v/24*.5;pre.gain.value=Math.pow(10,-v*.45/20);}};   // lower the input a little so it doesn't crackle
+  function chain(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+      const src=ac.createMediaElementSource(au);pre=ac.createGain();shelf=ac.createBiquadFilter();shelf.type='lowshelf';shelf.frequency.value=120;
+      const lim=ac.createDynamicsCompressor();lim.threshold.value=-6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.2;
+      const filt=(type,f,q)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n;};
+      const rumble=filt('highpass',28);deep=filt('peaking',58,1.1);
+      // overtones of the low notes, so small speakers can still carry the bass
+      const low=filt('lowpass',110),drive=ac.createWaveShaper(),band=filt('highpass',90),top=filt('lowpass',320);harm=ac.createGain();
+      const curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(4*x);}drive.curve=curve;drive.oversample='2x';
+      src.connect(pre);pre.connect(rumble);rumble.connect(shelf);shelf.connect(deep);deep.connect(lim);
+      src.connect(low);low.connect(drive);drive.connect(band);band.connect(top);top.connect(harm);harm.connect(lim);
+      lim.connect(ac.destination);bass();}
+    if(ac.state!=='running')ac.resume();}
+  function load(){const n=$('ownn').value.trim(),m=n.match(/^(.*?)\s+-\s+(.*)$/);
+    S.track={id:'file_'+n+'_'+Math.round(dur),title:m?m[2]:n,artist:m?m[1]:'',album:'',dur};S.words=[];S.noLyrics=false;offset=0;showCard();lyrics(S.track);}
+  const _p=poll;poll=async function(){return local?2:_p();};
+  open.onclick=()=>{chain();pick.click();};
+  pick.onchange=()=>{const f=pick.files&&pick.files[0];if(!f)return;local=true;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);au.src=url;
+    $('ownn').value=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ').replace(/^\d+[.\s-]+/,'');
+    au.onloadedmetadata=()=>{dur=au.duration||0;load();chain();au.play().catch(()=>{});};
+    au.onerror=()=>flash('This file cannot be played here');
+    box.style.display='block';show('live');$('set').classList.remove('open','show');pick.value='';};
+  $('owns').onclick=load;$('ownbs').oninput=bass;
+  $('ownp').onclick=()=>{chain();au.paused?au.play():au.pause();};
+  $('ownt').oninput=e=>{if(dur)au.currentTime=e.target.value/1000*dur;};
+  $('ownx').onclick=()=>{au.pause();local=false;box.style.display='none';S.track={id:''};S.words=[];clk.playing=false;syncPlay();if(kickFn)kickFn();};
+  setInterval(()=>{if(!local)return;clk.p=au.currentTime;clk.t=performance.now();clk.playing=!au.paused;$('ownp').textContent=au.paused?'Play':'Pause';if(dur)$('ownt').value=au.currentTime/dur*1000;},100);}
   $('tch').checked=CFG.chunk===true;$('tch').onchange=e=>{CFG.chunk=e.target.checked;applyCfg(1);};
   $('tws').checked=CFG.wsync;$('tws').onchange=e=>{CFG.wsync=e.target.checked;applyCfg(1);};   // applies from the next song
   window.wordSync={search,build};
